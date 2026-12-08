@@ -1,22 +1,15 @@
+import 'package:demo_trading/core/providers_di/app_providers.dart';
+import 'package:demo_trading/startup/splash_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 void main() {
-  runApp(const MyApp());
-}
+  WidgetsFlutterBinding.ensureInitialized();
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      themeMode: ThemeMode.light,
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-        scaffoldBackgroundColor: Colors.white,
-      ),
-      home: const Center(child: Text('Flutter Demo Home Page')),
-    );
-  }
+  runApp(
+    MultiProvider(
+      providers: AppProvidersInjector.items,
+      child: const SplashScreen(),
+    ),
+  );
 }
