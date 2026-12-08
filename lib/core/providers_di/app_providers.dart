@@ -3,6 +3,7 @@ import 'package:demo_trading/features/home/data/datasources/demo_stock_local_dat
 import 'package:demo_trading/features/home/data/repositories/home_repository_impl.dart';
 import 'package:demo_trading/features/home/domain/usecases/get_demo_10.dart';
 import 'package:demo_trading/features/home/presentation/cubit/home_cubit.dart';
+import 'package:demo_trading/features/trading/presentation/cubit/trading_cubit.dart';
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -22,5 +23,8 @@ abstract final class AppProvidersInjector {
       ),
     ),
     BlocProvider<WatchlistCubit>(create: (_) => WatchlistCubit()),
+    BlocProvider<TradingCubit>(
+      create: (context) => TradingCubit(context.read<MarketFeed>()),
+    ),
   ];
 }

@@ -6,7 +6,6 @@ import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cub
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_state.dart';
 import 'package:demo_trading/features/watchlist/presentation/watchlist_panel.dart';
 import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_editor_sheet.dart';
-import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_stock_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';

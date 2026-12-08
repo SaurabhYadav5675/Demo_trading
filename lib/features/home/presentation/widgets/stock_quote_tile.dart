@@ -2,6 +2,7 @@ import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/utils/money.dart';
+import 'package:demo_trading/features/cart/presentation/widgets/buy_sell_ticket_sheet.dart';
 import 'package:demo_trading/features/home/domain/entities/stock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +17,7 @@ class StockQuoteTile extends StatelessWidget {
     final live = context.read<MarketFeed>().quoteOf(stock.symbol);
     if (live == null) {
       return _card(
+        context: context,
         symbol: stock.symbol,
         name: stock.name,
         ltp: stock.ltp,
@@ -27,6 +29,7 @@ class StockQuoteTile extends StatelessWidget {
       valueListenable: live,
       builder: (context, quote, _) {
         return _card(
+          context: context,
           symbol: quote.symbol,
           name: quote.name,
           ltp: quote.ltp,
@@ -38,6 +41,7 @@ class StockQuoteTile extends StatelessWidget {
   }
 
   Widget _card({
+    required BuildContext context,
     required String symbol,
     required String name,
     required Money ltp,
@@ -53,23 +57,24 @@ class StockQuoteTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: Colors.black.withValues(alpha: 0.2)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        children: [
-          Row(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => BuySellTicketSheet.show(context, symbol: symbol),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
             children: [
-              Expanded(
-                child: Text(
-                  symbol,
-                  style: AppTextStyles.size14.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
+                  Expanded(
+                    child: Text(
+                      symbol,
+                      style: AppTextStyles.size14.copyWith(
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
                   Text(
                     ltp.inr,
                     style: AppTextStyles.size14.copyWith(
@@ -79,26 +84,26 @@ class StockQuoteTile extends StatelessWidget {
                   ),
                 ],
               ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: AppTextStyles.size12.copyWith(letterSpacing: 0.2),
+                    ),
+                  ),
+                  Text(
+                    '${change.signed}  ${change.percentOf(previousClose)}',
+                    style: AppTextStyles.size12.copyWith(
+                      color: changeColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: AppTextStyles.size12.copyWith(letterSpacing: 0.2),
-                ),
-              ),
-              Text(
-                '${change.signed}  ${change.percentOf(previousClose)}',
-                style: AppTextStyles.size12.copyWith(
-                  color: changeColor,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

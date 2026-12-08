@@ -238,7 +238,6 @@ class _SymbolList extends StatelessWidget {
               symbol: symbol,
             );
           },
-          onTap: () {},
         );
       },
     );

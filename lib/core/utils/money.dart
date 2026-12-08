@@ -4,7 +4,24 @@ class Money {
 
   final int paise;
 
+  Money operator +(Money other) => Money(paise + other.paise);
+
   Money operator -(Money other) => Money(paise - other.paise);
+
+  /// Quantity × LTP in paise. [qty] must be a non-negative integer.
+  Money timesQty(int qty) => Money(paise * qty);
+
+  /// Round-half-up integer division for average-cost math.
+  static int divideHalfUp(int numerator, int denominator) {
+    if (denominator == 0) {
+      return 0;
+    }
+    final negative = (numerator < 0) != (denominator < 0);
+    final n = numerator.abs();
+    final d = denominator.abs();
+    final result = (n + d ~/ 2) ~/ d;
+    return negative ? -result : result;
+  }
 
   /// ₹1,285.50
   String get inr {
