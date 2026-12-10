@@ -1,14 +1,21 @@
 import 'package:demo_trading/core/providers_di/app_providers.dart';
+import 'package:demo_trading/core/services/prefs/session_prefs.dart';
+import 'package:demo_trading/core/services/sqlite/sqlite_service.dart';
 import 'package:demo_trading/startup/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final sqlite = await SqliteService.open();
+  final prefs = await SessionPrefs.open();
 
   runApp(
     MultiRepositoryProvider(
-      providers: AppProvidersInjector.repositories,
+      providers: AppProvidersInjector.repositories(
+        sqlite: sqlite,
+        prefs: prefs,
+      ),
       child: MultiBlocProvider(
         providers: AppProvidersInjector.blocs,
         child: const SplashScreen(),
