@@ -114,7 +114,10 @@ class Profile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => _logout(context),
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 30,
+                              vertical: 12,
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,

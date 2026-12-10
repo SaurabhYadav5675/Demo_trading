@@ -15,6 +15,20 @@ class PortfolioSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final feed = context.read<MarketFeed>();
+    final quotes = [
+      for (final holding in state.holdings) ?feed.quoteOf(holding.symbol),
+    ];
+    if (quotes.isEmpty || !TickerMode.valuesOf(context).enabled) {
+      return _content(feed);
+    }
+    // Listens only to held symbols; the rest of the page does not rebuild.
+    return ListenableBuilder(
+      listenable: Listenable.merge(quotes),
+      builder: (context, _) => _content(feed),
+    );
+  }
+
+  Widget _content(MarketFeed feed) {
     var investedPaise = 0;
     var currentPaise = 0;
     for (final holding in state.holdings) {

@@ -182,6 +182,10 @@ class _WatchlistEditorSheetState extends State<WatchlistEditorSheet> {
                         footer: locked ? 'Already added' : null,
                         onTap: locked ? null : () => _toggle(stock.symbol),
                         leading: Checkbox(
+                          visualDensity: VisualDensity(
+                            horizontal: -4,
+                            vertical: -4,
+                          ),
                           value: checked,
                           onChanged: locked
                               ? null

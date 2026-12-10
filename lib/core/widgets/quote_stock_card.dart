@@ -4,6 +4,7 @@ import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/utils/money.dart';
+import 'package:demo_trading/core/widgets/stock_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
@@ -26,6 +27,7 @@ class QuoteStockCard extends StatelessWidget {
     this.trailing,
     this.enabled = true,
     this.metrics = const [],
+    this.metricsBuilder,
     this.badge,
     this.footer,
   });
@@ -37,6 +39,10 @@ class QuoteStockCard extends StatelessWidget {
   final Widget? trailing;
   final bool enabled;
   final List<QuoteMetric> metrics;
+
+  /// Price-dependent metrics, rebuilt from this card's own quote on each tick
+  /// so the parent list does not rebuild. Takes precedence over [metrics].
+  final List<QuoteMetric> Function(Money ltp)? metricsBuilder;
   final String? badge;
 
   /// Shown under the metrics, e.g. action buttons.
@@ -48,12 +54,13 @@ class QuoteStockCard extends StatelessWidget {
     final displayName = name ?? catalog?.name ?? symbol;
     final fallback = Money(catalog?.ltpPaise ?? 0);
     final live = context.read<MarketFeed>().quoteOf(symbol);
+    final logo = StockLogo(symbol: symbol);
     if (live == null) {
       return _card(
-        context: context,
         name: displayName,
         ltp: fallback,
         previousClose: fallback,
+        logo: logo,
       );
     }
     // Hidden IndexedStack tabs get TickerMode(enabled: false): skip the 100ms
@@ -61,36 +68,36 @@ class QuoteStockCard extends StatelessWidget {
     if (!TickerMode.valuesOf(context).enabled) {
       final quote = live.value;
       return _card(
-        context: context,
         name: quote.name.isEmpty ? displayName : quote.name,
         ltp: quote.ltp,
         previousClose: quote.previousClose,
+        logo: logo,
       );
     }
     return ValueListenableBuilder<Quote>(
       valueListenable: live,
-      builder: (context, quote, _) {
+      child: logo,
+      builder: (context, quote, logo) {
         return _card(
-          context: context,
           name: quote.name.isEmpty ? displayName : quote.name,
           ltp: quote.ltp,
           previousClose: quote.previousClose,
+          logo: logo!,
         );
       },
     );
   }
 
   Widget _card({
-    required BuildContext context,
     required String name,
     required Money ltp,
     required Money previousClose,
+    required Widget logo,
   }) {
     final change = ltp - previousClose;
     final up = change.paise > 0;
     final tone = AppColors.forChange(change.paise);
-    final scheme = Theme.of(context).colorScheme;
-    final initials = symbol.length >= 2 ? symbol.substring(0, 2) : symbol;
+    final metrics = metricsBuilder?.call(ltp) ?? this.metrics;
 
     return Opacity(
       opacity: enabled ? 1 : 0.55,
@@ -113,17 +120,7 @@ class QuoteStockCard extends StatelessWidget {
                   Row(
                     children: [
                       ?leading,
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: scheme.primary.withValues(alpha: 0.1),
-                        child: Text(
-                          initials,
-                          style: AppTextStyles.size12.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary,
-                          ),
-                        ),
-                      ),
+                      logo,
                       const Gap(10),
                       Expanded(
                         child: Column(

@@ -1,5 +1,6 @@
 import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
+import 'package:demo_trading/core/widgets/stock_logo.dart';
 import 'package:demo_trading/features/trading/domain/entities/order_side.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_cubit.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_state.dart';
@@ -43,15 +44,31 @@ class OrderHistory extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      backgroundColor: buy
-                          ? AppColors.profitTint
-                          : AppColors.lossTint,
-                      child: Icon(
-                        buy ? Icons.arrow_downward : Icons.arrow_upward,
-                        color: buy ? AppColors.profit : AppColors.loss,
-                        size: 18,
-                      ),
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        StockLogo(symbol: order.symbol),
+                        Positioned(
+                          right: -4,
+                          bottom: -4,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: buy ? AppColors.profit : AppColors.loss,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.surface,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Icon(
+                              buy ? Icons.arrow_downward : Icons.arrow_upward,
+                              color: AppColors.onDark,
+                              size: 10,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const Gap(12),
                     Expanded(
@@ -65,9 +82,9 @@ class OrderHistory extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${buy ? 'Buy' : 'Sell'}  ·  ${order.quantity} shares',
-                            style: AppTextStyles.size12.copyWith(
-                              color: AppColors.textMuted,
+                            '${buy ? 'Buy' : 'Sell'} • ${order.quantity} shares',
+                            style: AppTextStyles.size14.copyWith(
+                              color: buy ? AppColors.profit : AppColors.loss,
                             ),
                           ),
                         ],

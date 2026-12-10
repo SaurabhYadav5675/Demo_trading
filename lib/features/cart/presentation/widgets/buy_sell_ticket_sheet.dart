@@ -5,6 +5,7 @@ import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/utils/money.dart';
 import 'package:demo_trading/core/widgets/anims/bottom_sheet_anim.dart';
+import 'package:demo_trading/core/widgets/stock_logo.dart';
 import 'package:demo_trading/core/widgets/anims/rotating_widget.dart';
 import 'package:demo_trading/features/cart/presentation/cart_actions.dart';
 import 'package:demo_trading/features/cart/presentation/confirmation_screen.dart';
@@ -333,6 +334,8 @@ class _TicketBody extends StatelessWidget {
       children: [
         Row(
           children: [
+            StockLogo(symbol: symbol, size: 36),
+            const Gap(10),
             Expanded(
               child: Text(
                 symbol,
