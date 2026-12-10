@@ -1,19 +1,15 @@
+import 'package:demo_trading/core/utils/money.dart';
+
 class Holding {
   const Holding({
     required this.symbol,
     required this.quantity,
-    required this.avgPaise,
+    required this.totalInvestmentPaise,
   });
 
   final String symbol;
   final int quantity;
-  final int avgPaise;
+  final int totalInvestmentPaise;
 
-  Holding copyWith({int? quantity, int? avgPaise}) {
-    return Holding(
-      symbol: symbol,
-      quantity: quantity ?? this.quantity,
-      avgPaise: avgPaise ?? this.avgPaise,
-    );
-  }
+  int get avgPaise => Money.divideHalfUp(totalInvestmentPaise, quantity);
 }

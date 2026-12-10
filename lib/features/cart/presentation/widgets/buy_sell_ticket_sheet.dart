@@ -1,4 +1,4 @@
-import 'package:demo_trading/core/catalog/demo_stocks.dart';
+import 'package:demo_trading/core/catalog/stock_catalog.dart';
 import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
@@ -94,7 +94,7 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final catalog = DemoStocks.find(widget.symbol);
+    final catalog = context.read<StockCatalog>().find(widget.symbol);
     final live = context.read<MarketFeed>().quoteOf(widget.symbol);
 
     return SafeArea(
@@ -169,7 +169,7 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
     });
   }
 
-  void _submit(BuildContext context) {
+  Future<void> _submit(BuildContext context) async {
     final cubit = context.read<TradingCubit>();
     final heldQty = cubit.state.quantityHeld(widget.symbol);
     if (_side == OrderSide.sell && heldQty == 0) {
@@ -183,11 +183,14 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
       return;
     }
     final navigator = Navigator.of(context);
-    final result = cubit.placeOrder(
+    final result = await cubit.placeOrder(
       symbol: widget.symbol,
       side: _side,
       quantity: _quantity,
     );
+    if (!context.mounted) {
+      return;
+    }
     switch (result) {
       case PlaceOrderBlocked(:final message):
         setState(() => _error = message);

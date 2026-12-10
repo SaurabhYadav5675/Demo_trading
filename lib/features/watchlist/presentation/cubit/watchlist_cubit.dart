@@ -1,16 +1,38 @@
 import 'package:demo_trading/features/watchlist/domain/entities/watchlist.dart';
+import 'package:demo_trading/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class WatchlistCubit extends Cubit<WatchlistState> {
-  WatchlistCubit()
+  WatchlistCubit(this._repository)
     : super(const WatchlistReady(watchlists: [], selectedId: null));
 
-  /// Keeps the in-memory list. Storage will be added with SQLite later.
-  Future<void> load() async {
-    if (state is WatchlistReady) {
-      return;
+  final WatchlistRepository _repository;
+  int? _userId;
+
+  Future<void> load(int userId, {String? selectedId}) async {
+    _userId = userId;
+    final selected = selectedId ??
+        switch (state) {
+          WatchlistReady(:final selectedId) => selectedId,
+          _ => null,
+        };
+    emit(const WatchlistLoading());
+    try {
+      final watchlists = await _repository.getByUser(userId);
+      emit(
+        WatchlistReady(
+          watchlists: watchlists,
+          selectedId: _pickSelected(watchlists, selected),
+        ),
+      );
+    } catch (_) {
+      emit(const WatchlistFailure('Could not load watchlists'));
     }
+  }
+
+  void clearSession() {
+    _userId = null;
     emit(const WatchlistReady(watchlists: [], selectedId: null));
   }
 
@@ -26,38 +48,47 @@ class WatchlistCubit extends Cubit<WatchlistState> {
     required String name,
     required List<String> symbols,
   }) async {
+    final userId = _userId;
     final trimmed = name.trim();
-    if (trimmed.isEmpty) {
+    if (userId == null || trimmed.isEmpty || symbols.isEmpty) {
       return;
     }
-    final existing = _currentLists();
-    final created = Watchlist(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+    final created = await _repository.addToNamedGroup(
+      userId: userId,
       name: trimmed,
-      symbols: List<String>.of(symbols),
+      symbols: symbols,
     );
-    emit(
-      WatchlistReady(
-        watchlists: [...existing, created],
-        selectedId: created.id,
-      ),
-    );
+    await load(userId, selectedId: created.id);
   }
 
   Future<void> rename({required String id, required String name}) async {
+    final userId = _userId;
+    final groupId = int.tryParse(id);
     final trimmed = name.trim();
     final current = state;
-    if (current is! WatchlistReady || trimmed.isEmpty) {
+    if (userId == null ||
+        groupId == null ||
+        trimmed.isEmpty ||
+        current is! WatchlistReady) {
       return;
     }
-    final next = [
-      for (final watchlist in current.watchlists)
-        if (watchlist.id == id)
-          watchlist.copyWith(name: trimmed)
-        else
-          watchlist,
-    ];
-    emit(WatchlistReady(watchlists: next, selectedId: current.selectedId));
+    Watchlist? watchlist;
+    for (final item in current.watchlists) {
+      if (item.id == id) {
+        watchlist = item;
+        break;
+      }
+    }
+    if (watchlist == null) {
+      return;
+    }
+    await _repository.updateGroup(
+      userId: userId,
+      groupId: groupId,
+      name: trimmed,
+      symbols: watchlist.symbols,
+    );
+    await load(userId);
   }
 
   Future<void> update({
@@ -65,57 +96,42 @@ class WatchlistCubit extends Cubit<WatchlistState> {
     required String name,
     required List<String> symbols,
   }) async {
+    final userId = _userId;
+    final groupId = int.tryParse(id);
     final trimmed = name.trim();
-    final current = state;
-    if (current is! WatchlistReady || trimmed.isEmpty) {
+    if (userId == null || groupId == null || trimmed.isEmpty) {
       return;
     }
-    final next = [
-      for (final watchlist in current.watchlists)
-        if (watchlist.id == id)
-          watchlist.copyWith(name: trimmed, symbols: List<String>.of(symbols))
-        else
-          watchlist,
-    ];
-    emit(WatchlistReady(watchlists: next, selectedId: id));
+    await _repository.updateGroup(
+      userId: userId,
+      groupId: groupId,
+      name: trimmed,
+      symbols: symbols,
+    );
+    await load(userId);
   }
 
   Future<void> delete(String id) async {
-    final current = state;
-    if (current is! WatchlistReady) {
+    final userId = _userId;
+    final groupId = int.tryParse(id);
+    if (userId == null || groupId == null) {
       return;
     }
-    final next = [
-      for (final watchlist in current.watchlists)
-        if (watchlist.id != id) watchlist,
-    ];
-    final selectedId = current.selectedId == id
-        ? (next.isEmpty ? null : next.first.id)
-        : current.selectedId;
-    emit(WatchlistReady(watchlists: next, selectedId: selectedId));
+    await _repository.deleteGroup(groupId);
+    await load(userId);
   }
 
   Future<void> removeSymbol({
     required String id,
     required String symbol,
   }) async {
-    final current = state;
-    if (current is! WatchlistReady) {
+    final userId = _userId;
+    final groupId = int.tryParse(id);
+    if (userId == null || groupId == null) {
       return;
     }
-    final next = [
-      for (final watchlist in current.watchlists)
-        if (watchlist.id == id)
-          watchlist.copyWith(
-            symbols: [
-              for (final item in watchlist.symbols)
-                if (item != symbol) item,
-            ],
-          )
-        else
-          watchlist,
-    ];
-    emit(WatchlistReady(watchlists: next, selectedId: current.selectedId));
+    await _repository.removeSymbol(groupId: groupId, symbol: symbol);
+    await load(userId);
   }
 
   Future<void> reorder({
@@ -123,32 +139,43 @@ class WatchlistCubit extends Cubit<WatchlistState> {
     required int oldIndex,
     required int newIndex,
   }) async {
+    final userId = _userId;
+    final groupId = int.tryParse(id);
     final current = state;
-    if (current is! WatchlistReady) {
+    if (userId == null || groupId == null || current is! WatchlistReady) {
       return;
     }
     var target = newIndex;
     if (target > oldIndex) {
       target -= 1;
     }
-    final next = [
-      for (final watchlist in current.watchlists)
-        if (watchlist.id == id)
-          watchlist.copyWith(
-            symbols: _moved(watchlist.symbols, oldIndex, target),
-          )
-        else
-          watchlist,
-    ];
-    emit(WatchlistReady(watchlists: next, selectedId: current.selectedId));
+    final watchlist = current.selected;
+    if (watchlist == null || watchlist.id != id) {
+      return;
+    }
+    final symbols = _moved(watchlist.symbols, oldIndex, target);
+    emit(
+      WatchlistReady(
+        watchlists: [
+          for (final item in current.watchlists)
+            if (item.id == id) item.copyWith(symbols: symbols) else item,
+        ],
+        selectedId: current.selectedId,
+      ),
+    );
+    await _repository.reorderSymbols(groupId: groupId, symbols: symbols);
   }
 
-  List<Watchlist> _currentLists() {
-    final current = state;
-    if (current is WatchlistReady) {
-      return current.watchlists;
+  String? _pickSelected(List<Watchlist> watchlists, String? previous) {
+    if (watchlists.isEmpty) {
+      return null;
     }
-    return const [];
+    for (final watchlist in watchlists) {
+      if (watchlist.id == previous) {
+        return previous;
+      }
+    }
+    return watchlists.first.id;
   }
 
   List<String> _moved(List<String> symbols, int oldIndex, int newIndex) {

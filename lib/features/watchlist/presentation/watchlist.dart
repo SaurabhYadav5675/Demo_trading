@@ -1,5 +1,6 @@
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/widgets/app_bar.dart';
+import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:demo_trading/features/watchlist/domain/entities/watchlist.dart'
     as domain;
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
@@ -10,27 +11,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 
-class Watchlist extends StatefulWidget {
+class Watchlist extends StatelessWidget {
   const Watchlist({super.key});
-
-  @override
-  State<Watchlist> createState() => _WatchlistState();
-}
-
-class _WatchlistState extends State<Watchlist> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<WatchlistCubit>().load();
-  }
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
+        backgroundColor: const Color(0xFFF6F7F8),
         appBar: const AppBarMaster(),
         body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: BlocBuilder<WatchlistCubit, WatchlistState>(
             builder: (context, state) {
               return switch (state) {
@@ -40,7 +31,12 @@ class _WatchlistState extends State<Watchlist> {
                 WatchlistFailure(:final message) => WatchlistMessageBody(
                   message: message,
                   action: 'Retry',
-                  onPressed: () => context.read<WatchlistCubit>().load(),
+                  onPressed: () {
+                    final user = context.read<SessionCubit>().currentUser;
+                    if (user != null) {
+                      context.read<WatchlistCubit>().load(user.id);
+                    }
+                  },
                 ),
                 WatchlistReady(:final watchlists) when watchlists.isEmpty =>
                   WatchlistMessageBody(
@@ -74,6 +70,7 @@ class _WatchlistState extends State<Watchlist> {
       title: 'New watchlist',
       actionLabel: 'Create',
       initialName: _nextName(existing),
+      requireSymbols: true,
     );
     if (draft == null || !context.mounted) {
       return;

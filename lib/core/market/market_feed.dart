@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:demo_trading/core/catalog/demo_stocks.dart';
+import 'package:demo_trading/core/catalog/stock_catalog.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/money.dart';
 import 'package:flutter/foundation.dart';
@@ -12,9 +12,9 @@ class MarketFeed {
     _timer = Timer.periodic(const Duration(milliseconds: 100), _tick);
   }
 
-  factory MarketFeed.start() {
+  factory MarketFeed.start(List<CatalogStock> stocks) {
     final quotes = <String, ValueNotifier<Quote>>{};
-    for (final stock in DemoStocks.all) {
+    for (final stock in stocks) {
       final open = Money(stock.ltpPaise);
       quotes[stock.symbol] = ValueNotifier(
         Quote(

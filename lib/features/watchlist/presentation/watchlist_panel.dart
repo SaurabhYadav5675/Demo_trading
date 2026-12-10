@@ -101,6 +101,12 @@ class WatchlistPanelState extends State<WatchlistPanel>
             controller: tabs,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            indicatorSize: TabBarIndicatorSize.tab,
+            indicator: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
             labelStyle: AppTextStyles.size14.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -128,7 +134,14 @@ class WatchlistPanelState extends State<WatchlistPanel>
                   ],
                 ),
         ),
-        const Gap(10),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: OutlinedButton.icon(
+            onPressed: () => widget.onEdit(selected),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Add stocks'),
+          ),
+        ),
       ],
     );
   }

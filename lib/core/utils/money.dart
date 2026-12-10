@@ -2,7 +2,12 @@
 class Money {
   const Money(this.paise);
 
+  /// Wallet / rupee amounts stored as REAL in SQLite. Ticks stay in paise.
+  factory Money.fromRupees(num rupees) => Money((rupees * 100).round());
+
   final int paise;
+
+  double get rupees => paise / 100.0;
 
   Money operator +(Money other) => Money(paise + other.paise);
 

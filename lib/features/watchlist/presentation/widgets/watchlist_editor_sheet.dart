@@ -1,7 +1,8 @@
-import 'package:demo_trading/core/catalog/demo_stocks.dart';
+import 'package:demo_trading/core/catalog/stock_catalog.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_quote_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 
 class WatchlistDraft {
@@ -18,6 +19,7 @@ class WatchlistEditorSheet extends StatefulWidget {
     required this.actionLabel,
     this.initialName = 'Watchlist',
     this.lockedSymbols = const [],
+    this.requireSymbols = false,
   });
 
   final String title;
@@ -26,6 +28,7 @@ class WatchlistEditorSheet extends StatefulWidget {
 
   /// Symbols already saved in this watchlist. They stay selected and disabled.
   final List<String> lockedSymbols;
+  final bool requireSymbols;
 
   static Future<WatchlistDraft?> show(
     BuildContext context, {
@@ -33,6 +36,7 @@ class WatchlistEditorSheet extends StatefulWidget {
     required String actionLabel,
     String initialName = 'Watchlist',
     List<String> lockedSymbols = const [],
+    bool requireSymbols = false,
   }) {
     return showModalBottomSheet<WatchlistDraft>(
       context: context,
@@ -56,6 +60,7 @@ class WatchlistEditorSheet extends StatefulWidget {
               actionLabel: actionLabel,
               initialName: initialName,
               lockedSymbols: lockedSymbols,
+              requireSymbols: requireSymbols,
             ),
           ),
         );
@@ -93,7 +98,7 @@ class _WatchlistEditorSheetState extends State<WatchlistEditorSheet> {
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
     final stocks = [
-      for (final stock in DemoStocks.all)
+      for (final stock in context.read<StockCatalog>().all)
         if (query.isEmpty ||
             stock.symbol.toLowerCase().contains(query) ||
             stock.name.toLowerCase().contains(query))
@@ -209,6 +214,10 @@ class _WatchlistEditorSheetState extends State<WatchlistEditorSheet> {
       for (final symbol in _added)
         if (!_locked.contains(symbol)) symbol,
     ];
+    if (widget.requireSymbols && symbols.isEmpty) {
+      setState(() => _nameError = 'Add at least one stock');
+      return;
+    }
     Navigator.of(context).pop(WatchlistDraft(name: name, symbols: symbols));
   }
 }

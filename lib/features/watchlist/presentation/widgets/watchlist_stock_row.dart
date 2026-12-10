@@ -1,6 +1,5 @@
-import 'package:demo_trading/core/catalog/demo_stocks.dart';
+import 'package:demo_trading/core/widgets/quote_stock_card.dart';
 import 'package:demo_trading/features/cart/presentation/widgets/buy_sell_ticket_sheet.dart';
-import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_quote_card.dart';
 import 'package:flutter/material.dart';
 
 class WatchlistStockRow extends StatelessWidget {
@@ -17,18 +16,14 @@ class WatchlistStockRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stock =
-        DemoStocks.find(symbol) ??
-        DemoStock(symbol: symbol, name: symbol, ltpPaise: 0);
-
-    return WatchlistQuoteCard(
-      stock: stock,
+    return QuoteStockCard(
+      symbol: symbol,
       onTap: () => BuySellTicketSheet.show(context, symbol: symbol),
       leading: ReorderableDragStartListener(
         index: index,
         child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4),
-          child: Icon(Icons.drag_handle),
+          padding: EdgeInsets.only(right: 4),
+          child: Icon(Icons.drag_indicator, color: Color(0xFF9AA3AB)),
         ),
       ),
       trailing: IconButton(

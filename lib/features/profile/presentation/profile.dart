@@ -6,6 +6,7 @@ import 'package:demo_trading/features/auth/presentation/cubit/session_state.dart
 import 'package:demo_trading/features/profile/presentation/order_history.dart';
 import 'package:demo_trading/features/profile/presentation/widgets/edit_profile_sheet.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_cubit.dart';
+import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
 import 'package:demo_trading/startup/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -139,6 +140,8 @@ class Profile extends StatelessWidget {
     if (confirmed != true || !context.mounted) {
       return;
     }
+    context.read<WatchlistCubit>().clearSession();
+    context.read<TradingCubit>().clearSession();
     await context.read<SessionCubit>().logout();
     if (!context.mounted) {
       return;
