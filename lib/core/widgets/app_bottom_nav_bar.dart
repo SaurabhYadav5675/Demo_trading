@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class BottomNavItem {
@@ -22,7 +23,7 @@ class AppBottomNavBar extends StatelessWidget {
     this.unselectedColor,
     this.selectedFontSize = 12,
     this.unselectedFontSize = 11,
-    this.backgroundColor = Colors.white,
+    this.backgroundColor = AppColors.surface,
   });
 
   final List<BottomNavItem> items;
@@ -43,7 +44,7 @@ class AppBottomNavBar extends StatelessWidget {
     return Material(
       color: backgroundColor,
       elevation: 8,
-      shadowColor: Colors.black26,
+      shadowColor: AppColors.shadow,
       child: SafeArea(
         top: false,
         child: SizedBox(

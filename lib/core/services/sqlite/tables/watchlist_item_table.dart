@@ -7,7 +7,8 @@ abstract final class WatchlistItemTable {
   static const sortOrder = 'sort_order';
   static const addedAt = 'added_at';
 
-  static const createSql = '''
+  static const createSql =
+      '''
 CREATE TABLE IF NOT EXISTS $name (
   $id INTEGER PRIMARY KEY AUTOINCREMENT,
   $groupId INTEGER NOT NULL,

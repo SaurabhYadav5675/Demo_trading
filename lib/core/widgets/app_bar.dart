@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_state.dart';
@@ -13,7 +14,7 @@ class AppBarMaster extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: const BoxDecoration(color: Colors.white),
+      decoration: const BoxDecoration(color: AppColors.surface),
       child: BlocBuilder<SessionCubit, SessionState>(
         builder: (context, state) {
           final name = state is SessionAuthenticated
@@ -31,7 +32,7 @@ class AppBarMaster extends StatelessWidget implements PreferredSizeWidget {
                       style: AppTextStyles.size14.copyWith(
                         fontWeight: FontWeight.w400,
                         height: 1.2,
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     const Gap(1),
@@ -42,7 +43,7 @@ class AppBarMaster extends StatelessWidget implements PreferredSizeWidget {
                       style: AppTextStyles.size18.copyWith(
                         fontWeight: FontWeight.w700,
                         height: 1.2,
-                        color: Colors.black,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],

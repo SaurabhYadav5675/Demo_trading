@@ -3,6 +3,17 @@ import 'package:demo_trading/features/watchlist/domain/repositories/watchlist_re
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+/// Case-insensitive, matching the `COLLATE NOCASE` unique index in SQLite.
+String? duplicateNameError(String name, Iterable<String> taken) {
+  final key = name.trim().toLowerCase();
+  for (final existing in taken) {
+    if (existing.trim().toLowerCase() == key) {
+      return 'A watchlist named "$existing" already exists';
+    }
+  }
+  return null;
+}
+
 class WatchlistCubit extends Cubit<WatchlistState> {
   WatchlistCubit(this._repository)
     : super(const WatchlistReady(watchlists: [], selectedId: null));
@@ -12,7 +23,8 @@ class WatchlistCubit extends Cubit<WatchlistState> {
 
   Future<void> load(int userId, {String? selectedId}) async {
     _userId = userId;
-    final selected = selectedId ??
+    final selected =
+        selectedId ??
         switch (state) {
           WatchlistReady(:final selectedId) => selectedId,
           _ => null,
@@ -44,33 +56,61 @@ class WatchlistCubit extends Cubit<WatchlistState> {
     emit(WatchlistReady(watchlists: current.watchlists, selectedId: id));
   }
 
-  Future<void> create({
+  /// Names this user already uses, excluding [exceptId] (the list being edited).
+  List<String> namesTaken({String? exceptId}) {
+    final current = state;
+    if (current is! WatchlistReady) {
+      return const [];
+    }
+    return [
+      for (final watchlist in current.watchlists)
+        if (watchlist.id != exceptId) watchlist.name,
+    ];
+  }
+
+  /// Returns an error message, or null when [name] is usable.
+  String? validateName(String name, {String? exceptId}) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return 'Enter a watchlist name';
+    }
+    return duplicateNameError(trimmed, namesTaken(exceptId: exceptId));
+  }
+
+  /// Returns null on success, otherwise a message for the user.
+  Future<String?> create({
     required String name,
     required List<String> symbols,
   }) async {
     final userId = _userId;
     final trimmed = name.trim();
-    if (userId == null || trimmed.isEmpty || symbols.isEmpty) {
-      return;
+    if (userId == null) {
+      return 'Sign in to create a watchlist';
     }
-    final created = await _repository.addToNamedGroup(
-      userId: userId,
-      name: trimmed,
-      symbols: symbols,
-    );
-    await load(userId, selectedId: created.id);
+    final error = validateName(trimmed);
+    if (error != null) {
+      return error;
+    }
+    if (symbols.isEmpty) {
+      return 'Add at least one stock';
+    }
+    try {
+      final created = await _repository.createGroup(
+        userId: userId,
+        name: trimmed,
+        symbols: symbols,
+      );
+      await load(userId, selectedId: created.id);
+      return null;
+    } on DuplicateWatchlistNameException catch (error) {
+      return error.toString();
+    }
   }
 
-  Future<void> rename({required String id, required String name}) async {
-    final userId = _userId;
-    final groupId = int.tryParse(id);
-    final trimmed = name.trim();
+  Future<String?> rename({required String id, required String name}) async {
     final current = state;
-    if (userId == null ||
-        groupId == null ||
-        trimmed.isEmpty ||
-        current is! WatchlistReady) {
-      return;
+    if (current is! WatchlistReady) {
+      return null;
     }
     Watchlist? watchlist;
     for (final item in current.watchlists) {
@@ -80,18 +120,13 @@ class WatchlistCubit extends Cubit<WatchlistState> {
       }
     }
     if (watchlist == null) {
-      return;
+      return null;
     }
-    await _repository.updateGroup(
-      userId: userId,
-      groupId: groupId,
-      name: trimmed,
-      symbols: watchlist.symbols,
-    );
-    await load(userId);
+    return update(id: id, name: name, symbols: watchlist.symbols);
   }
 
-  Future<void> update({
+  /// Returns null on success, otherwise a message for the user.
+  Future<String?> update({
     required String id,
     required String name,
     required List<String> symbols,
@@ -99,16 +134,25 @@ class WatchlistCubit extends Cubit<WatchlistState> {
     final userId = _userId;
     final groupId = int.tryParse(id);
     final trimmed = name.trim();
-    if (userId == null || groupId == null || trimmed.isEmpty) {
-      return;
+    if (userId == null || groupId == null) {
+      return null;
     }
-    await _repository.updateGroup(
-      userId: userId,
-      groupId: groupId,
-      name: trimmed,
-      symbols: symbols,
-    );
-    await load(userId);
+    final error = validateName(trimmed, exceptId: id);
+    if (error != null) {
+      return error;
+    }
+    try {
+      await _repository.updateGroup(
+        userId: userId,
+        groupId: groupId,
+        name: trimmed,
+        symbols: symbols,
+      );
+      await load(userId);
+      return null;
+    } on DuplicateWatchlistNameException catch (error) {
+      return error.toString();
+    }
   }
 
   Future<void> delete(String id) async {

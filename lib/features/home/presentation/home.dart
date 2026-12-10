@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/widgets/app_bar.dart';
 import 'package:demo_trading/features/home/domain/entities/stock.dart';
@@ -8,62 +9,73 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 
+/// Tab body for the dashboard. The dashboard owns the Scaffold and bottom nav.
 class Home extends StatelessWidget {
   const Home({super.key});
 
   @override
   Widget build(BuildContext context) {
+    const appBar = AppBarMaster();
     return SafeArea(
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF6F7F8),
-        appBar: const AppBarMaster(),
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Gap(16),
-              Text(
-                'Markets',
-                style: AppTextStyles.size18.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const Gap(4),
-              Text(
-                'Top stocks from your demo book',
-                style: AppTextStyles.size12.copyWith(
-                  color: Colors.black.withValues(alpha: 0.5),
-                ),
-              ),
-              const Gap(14),
-              Expanded(
-                child: BlocBuilder<HomeCubit, HomeState>(
-                  builder: (context, state) {
-                    return switch (state) {
-                      HomeLoading() => const Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                      HomeLoaded(:final stocks) => _StockList(stocks: stocks),
-                      HomeFailure(:final message) => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(message),
-                            const Gap(12),
-                            FilledButton(
-                              onPressed: () =>
-                                  context.read<HomeCubit>().getDemo10(),
-                              child: const Text('Retry'),
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox.fromSize(size: appBar.preferredSize, child: appBar),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Gap(16),
+                  Text(
+                    'Markets',
+                    style: AppTextStyles.size18.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Gap(4),
+                  Text(
+                    'Top stocks from your demo book',
+                    style: AppTextStyles.size12.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const Gap(14),
+                  Expanded(
+                    child: BlocBuilder<HomeCubit, HomeState>(
+                      builder: (context, state) {
+                        return switch (state) {
+                          HomeLoading() => const Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                          HomeLoaded(:final stocks) => _StockList(
+                            stocks: stocks,
+                          ),
+                          HomeFailure(:final message) => Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(message),
+                                const Gap(12),
+                                FilledButton(
+                                  onPressed: () =>
+                                      context.read<HomeCubit>().loadStocks(),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    };
-                  },
-                ),
+                          ),
+                        };
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -80,9 +92,7 @@ class _StockList extends StatelessWidget {
       return Center(
         child: Text(
           'No stocks in the book yet',
-          style: AppTextStyles.size14.copyWith(
-            color: Colors.black.withValues(alpha: 0.55),
-          ),
+          style: AppTextStyles.size14.copyWith(color: AppColors.textMuted),
         ),
       );
     }

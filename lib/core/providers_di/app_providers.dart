@@ -8,7 +8,7 @@ import 'package:demo_trading/features/auth/domain/repositories/user_repository.d
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:demo_trading/features/home/data/datasources/stock_local_data_source.dart';
 import 'package:demo_trading/features/home/data/repositories/home_repository_impl.dart';
-import 'package:demo_trading/features/home/domain/usecases/get_demo_10.dart';
+import 'package:demo_trading/features/home/domain/usecases/get_active_stocks.dart';
 import 'package:demo_trading/features/home/presentation/cubit/home_cubit.dart';
 import 'package:demo_trading/features/trading/data/datasources/trading_local_data_source.dart';
 import 'package:demo_trading/features/trading/data/repositories/trading_repository_impl.dart';
@@ -60,11 +60,12 @@ abstract final class AppProvidersInjector {
     ),
     BlocProvider<HomeCubit>(
       create: (context) => HomeCubit(
-        GetDemo10(
+        getActiveStocks: GetActiveStocks(
           HomeRepositoryImpl(
             StockLocalDataSource(context.read<SqliteService>()),
           ),
         ),
+        catalog: context.read<StockCatalog>(),
       ),
     ),
     BlocProvider<WatchlistCubit>(

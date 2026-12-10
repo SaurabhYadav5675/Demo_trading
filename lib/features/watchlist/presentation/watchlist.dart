@@ -1,6 +1,8 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/widgets/app_bar.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
+import 'package:demo_trading/features/cart/presentation/cart_actions.dart';
 import 'package:demo_trading/features/watchlist/domain/entities/watchlist.dart'
     as domain;
 import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
@@ -18,7 +20,7 @@ class Watchlist extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F7F8),
+        backgroundColor: AppColors.background,
         appBar: const AppBarMaster(),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -41,8 +43,7 @@ class Watchlist extends StatelessWidget {
                 WatchlistReady(:final watchlists) when watchlists.isEmpty =>
                   WatchlistMessageBody(
                     message: 'No watchlists yet',
-                    detail:
-                        'Create a watchlist and add stocks from the top 10.',
+                    detail: 'Create a watchlist and add stocks',
                     action: 'Add watchlist',
                     onPressed: () => _create(context),
                   ),
@@ -71,14 +72,18 @@ class Watchlist extends StatelessWidget {
       actionLabel: 'Create',
       initialName: _nextName(existing),
       requireSymbols: true,
+      takenNames: context.read<WatchlistCubit>().namesTaken(),
     );
     if (draft == null || !context.mounted) {
       return;
     }
-    await context.read<WatchlistCubit>().create(
+    final error = await context.read<WatchlistCubit>().create(
       name: draft.name,
       symbols: draft.symbols,
     );
+    if (error != null) {
+      showToast(error);
+    }
   }
 
   Future<void> _edit(BuildContext context, domain.Watchlist watchlist) async {
@@ -88,15 +93,21 @@ class Watchlist extends StatelessWidget {
       actionLabel: 'Save',
       initialName: watchlist.name,
       lockedSymbols: watchlist.symbols,
+      takenNames: context.read<WatchlistCubit>().namesTaken(
+        exceptId: watchlist.id,
+      ),
     );
     if (draft == null || !context.mounted) {
       return;
     }
-    await context.read<WatchlistCubit>().update(
+    final error = await context.read<WatchlistCubit>().update(
       id: watchlist.id,
       name: draft.name,
       symbols: draft.symbols,
     );
+    if (error != null) {
+      showToast(error);
+    }
   }
 
   Future<void> _delete(BuildContext context, domain.Watchlist watchlist) async {
@@ -177,7 +188,7 @@ class WatchlistMessageBody extends StatelessWidget {
               Text(
                 detail!,
                 style: AppTextStyles.size14.copyWith(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: AppColors.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),

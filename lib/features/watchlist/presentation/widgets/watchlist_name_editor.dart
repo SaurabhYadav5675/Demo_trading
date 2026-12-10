@@ -7,10 +7,14 @@ class WatchlistNameEditor extends StatefulWidget {
     super.key,
     required this.name,
     required this.onRename,
+    this.validate,
   });
 
   final String name;
   final ValueChanged<String> onRename;
+
+  /// Returns an error message to block the rename, or null to allow it.
+  final String? Function(String name)? validate;
 
   @override
   State<WatchlistNameEditor> createState() => _WatchlistNameEditorState();
@@ -19,6 +23,7 @@ class WatchlistNameEditor extends StatefulWidget {
 class _WatchlistNameEditorState extends State<WatchlistNameEditor> {
   late final TextEditingController _controller;
   var _editing = false;
+  String? _error;
 
   @override
   void initState() {
@@ -55,12 +60,14 @@ class _WatchlistNameEditorState extends State<WatchlistNameEditor> {
                   autofocus: true,
                   style: style,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.zero,
+                    errorText: _error,
+                    errorMaxLines: 2,
                   ),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() => _error = null),
                   onSubmitted: (_) => _confirm(),
                 )
               : Text(
@@ -70,7 +77,13 @@ class _WatchlistNameEditorState extends State<WatchlistNameEditor> {
                   style: style,
                 ),
         ),
-        IconButton(tooltip: _tooltip, onPressed: _onPressed, icon: Icon(_icon)),
+        IconButton(
+          visualDensity: VisualDensity(horizontal: -4, vertical: -4),
+          padding: EdgeInsets.zero,
+          tooltip: _tooltip,
+          onPressed: _onPressed,
+          icon: Icon(_icon, size: 20),
+        ),
       ],
     );
   }
@@ -94,11 +107,15 @@ class _WatchlistNameEditorState extends State<WatchlistNameEditor> {
       setState(() {
         _controller.text = widget.name;
         _editing = true;
+        _error = null;
       });
       return;
     }
     if (!_nameChanged) {
-      setState(() => _editing = false);
+      setState(() {
+        _editing = false;
+        _error = null;
+      });
       return;
     }
     _confirm();
@@ -106,11 +123,19 @@ class _WatchlistNameEditorState extends State<WatchlistNameEditor> {
 
   void _confirm() {
     final next = _controller.text.trim();
-    if (next.isEmpty || next == widget.name) {
+    if (next == widget.name) {
       setState(() {
         _controller.text = widget.name;
         _editing = false;
+        _error = null;
       });
+      return;
+    }
+    final error = next.isEmpty
+        ? 'Enter a watchlist name'
+        : widget.validate?.call(next);
+    if (error != null) {
+      setState(() => _error = error);
       return;
     }
     widget.onRename(next);

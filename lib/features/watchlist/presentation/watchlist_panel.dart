@@ -1,4 +1,6 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
+import 'package:demo_trading/features/cart/presentation/cart_actions.dart';
 import 'package:demo_trading/features/watchlist/presentation/watchlist.dart';
 import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_name_editor.dart';
 import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_stock_row.dart';
@@ -76,23 +78,49 @@ class WatchlistPanelState extends State<WatchlistPanel>
               child: WatchlistNameEditor(
                 key: ValueKey(selected.id),
                 name: selected.name,
-                onRename: (name) {
-                  context.read<WatchlistCubit>().rename(
+                validate: (name) => context.read<WatchlistCubit>().validateName(
+                  name,
+                  exceptId: selected.id,
+                ),
+                onRename: (name) async {
+                  final error = await context.read<WatchlistCubit>().rename(
                     id: selected.id,
                     name: name,
                   );
+                  if (error != null) {
+                    showToast(error);
+                  }
                 },
               ),
             ),
-            IconButton(
-              tooltip: 'Delete',
-              onPressed: () => widget.onDelete(selected),
-              icon: const Icon(Icons.delete_outline),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: IconButton(
+                visualDensity: VisualDensity(horizontal: -4, vertical: -4),
+                padding: EdgeInsets.zero,
+                tooltip: 'Delete',
+                onPressed: () => widget.onDelete(selected),
+                icon: const Icon(Icons.delete_outline, size: 18),
+              ),
             ),
-            IconButton(
-              tooltip: 'Add watchlist',
-              onPressed: widget.onCreate,
-              icon: const Icon(Icons.add),
+            const Gap(2),
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: IconButton(
+                visualDensity: VisualDensity(horizontal: -4, vertical: -4),
+                padding: EdgeInsets.zero,
+                tooltip: 'Add watchlist',
+                onPressed: widget.onCreate,
+                icon: const Icon(Icons.add, size: 18),
+              ),
             ),
           ],
         ),
@@ -101,14 +129,22 @@ class WatchlistPanelState extends State<WatchlistPanel>
             controller: tabs,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            dividerColor: Colors.transparent,
+            dividerColor: AppColors.textHint,
+            dividerHeight: 1.4,
             indicatorSize: TabBarIndicatorSize.tab,
+            indicatorPadding: EdgeInsetsGeometry.symmetric(
+              horizontal: 4,
+              vertical: 10,
+            ),
             indicator: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
             labelStyle: AppTextStyles.size14.copyWith(
               fontWeight: FontWeight.w600,
+              height: 1.2,
             ),
             unselectedLabelStyle: AppTextStyles.size14,
             tabs: [

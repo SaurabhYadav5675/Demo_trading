@@ -1,5 +1,7 @@
 import 'package:demo_trading/core/catalog/stock_catalog.dart';
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
+import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
 import 'package:demo_trading/features/watchlist/presentation/widgets/watchlist_quote_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,11 +22,15 @@ class WatchlistEditorSheet extends StatefulWidget {
     this.initialName = 'Watchlist',
     this.lockedSymbols = const [],
     this.requireSymbols = false,
+    this.takenNames = const [],
   });
 
   final String title;
   final String actionLabel;
   final String initialName;
+
+  /// The user's other watchlist names; the entered name must not match any.
+  final List<String> takenNames;
 
   /// Symbols already saved in this watchlist. They stay selected and disabled.
   final List<String> lockedSymbols;
@@ -37,13 +43,14 @@ class WatchlistEditorSheet extends StatefulWidget {
     String initialName = 'Watchlist',
     List<String> lockedSymbols = const [],
     bool requireSymbols = false,
+    List<String> takenNames = const [],
   }) {
     return showModalBottomSheet<WatchlistDraft>(
       context: context,
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -61,6 +68,7 @@ class WatchlistEditorSheet extends StatefulWidget {
               initialName: initialName,
               lockedSymbols: lockedSymbols,
               requireSymbols: requireSymbols,
+              takenNames: takenNames,
             ),
           ),
         );
@@ -158,7 +166,7 @@ class _WatchlistEditorSheetState extends State<WatchlistEditorSheet> {
                     child: Text(
                       'No stocks match your search',
                       style: AppTextStyles.size14.copyWith(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   )
@@ -207,6 +215,11 @@ class _WatchlistEditorSheetState extends State<WatchlistEditorSheet> {
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = 'Enter a watchlist name');
+      return;
+    }
+    final duplicate = duplicateNameError(name, widget.takenNames);
+    if (duplicate != null) {
+      setState(() => _nameError = duplicate);
       return;
     }
     final symbols = <String>[

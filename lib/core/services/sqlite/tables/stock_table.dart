@@ -8,7 +8,8 @@ abstract final class StockTable {
   static const isActive = 'is_active';
   static const createdAt = 'created_at';
 
-  static const createSql = '''
+  static const createSql =
+      '''
 CREATE TABLE IF NOT EXISTS $name (
   $id INTEGER PRIMARY KEY AUTOINCREMENT,
   $symbol TEXT NOT NULL UNIQUE,
@@ -19,7 +20,8 @@ CREATE TABLE IF NOT EXISTS $name (
 )
 ''';
 
-  static const seedSql = '''
+  static const seedSql =
+      '''
 INSERT OR IGNORE INTO $name ($symbol, $companyName, $currentPricePaise, $isActive)
 VALUES
   ('RELIANCE', 'Reliance Industries Ltd', 128550, 1),

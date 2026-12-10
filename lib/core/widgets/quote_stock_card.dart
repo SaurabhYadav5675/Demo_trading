@@ -1,4 +1,5 @@
 import 'package:demo_trading/core/catalog/stock_catalog.dart';
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
@@ -26,6 +27,7 @@ class QuoteStockCard extends StatelessWidget {
     this.enabled = true,
     this.metrics = const [],
     this.badge,
+    this.footer,
   });
 
   final String symbol;
@@ -36,6 +38,9 @@ class QuoteStockCard extends StatelessWidget {
   final bool enabled;
   final List<QuoteMetric> metrics;
   final String? badge;
+
+  /// Shown under the metrics, e.g. action buttons.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +54,17 @@ class QuoteStockCard extends StatelessWidget {
         name: displayName,
         ltp: fallback,
         previousClose: fallback,
+      );
+    }
+    // Hidden IndexedStack tabs get TickerMode(enabled: false): skip the 100ms
+    // subscription and paint the last quote; re-subscribes when shown again.
+    if (!TickerMode.valuesOf(context).enabled) {
+      final quote = live.value;
+      return _card(
+        context: context,
+        name: quote.name.isEmpty ? displayName : quote.name,
+        ltp: quote.ltp,
+        previousClose: quote.previousClose,
       );
     }
     return ValueListenableBuilder<Quote>(
@@ -72,12 +88,7 @@ class QuoteStockCard extends StatelessWidget {
   }) {
     final change = ltp - previousClose;
     final up = change.paise > 0;
-    final down = change.paise < 0;
-    final tone = up
-        ? const Color(0xFF14804A)
-        : down
-        ? const Color(0xFFC62828)
-        : const Color(0xFF5C6570);
+    final tone = AppColors.forChange(change.paise);
     final scheme = Theme.of(context).colorScheme;
     final initials = symbol.length >= 2 ? symbol.substring(0, 2) : symbol;
 
@@ -86,23 +97,17 @@ class QuoteStockCard extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: enabled ? onTap : null,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               child: Column(
                 children: [
                   Row(
@@ -124,57 +129,71 @@ class QuoteStockCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              symbol,
-                              style: AppTextStyles.size15.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    symbol,
+                                    style: AppTextStyles.size15.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const Gap(10),
+                                Text(
+                                  ltp.inr,
+                                  style: AppTextStyles.size15.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                             const Gap(2),
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.size12.copyWith(
-                                color: Colors.black.withValues(alpha: 0.55),
-                              ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.size12.copyWith(
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ),
+                                const Gap(10),
+                                Row(
+                                  children: [
+                                    if (change.paise != 0) ...[
+                                      Icon(
+                                        up
+                                            ? Icons.trending_up
+                                            : Icons.trending_down,
+                                        color: tone,
+                                        size: 16,
+                                      ),
+                                      const Gap(2),
+                                    ],
+                                    Text(
+                                      '${change.signed} (${change.percentOf(previousClose)})',
+                                      style: AppTextStyles.size12.copyWith(
+                                        fontSize: 13,
+                                        color: tone,
+                                        fontWeight: FontWeight.w500,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ),
-                      const Gap(8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            ltp.inr,
-                            style: AppTextStyles.size15.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const Gap(4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: tone.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${change.signed}  ${change.percentOf(previousClose)}',
-                              style: AppTextStyles.size11.copyWith(
-                                color: tone,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                       ?trailing,
                     ],
@@ -186,7 +205,7 @@ class QuoteStockCard extends StatelessWidget {
                       child: Text(
                         badge!,
                         style: AppTextStyles.size12.copyWith(
-                          color: Colors.black.withValues(alpha: 0.5),
+                          color: AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -199,7 +218,7 @@ class QuoteStockCard extends StatelessWidget {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF6F7F8),
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -212,7 +231,7 @@ class QuoteStockCard extends StatelessWidget {
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 8,
                                 ),
-                                color: Colors.black.withValues(alpha: 0.08),
+                                color: AppColors.divider,
                               ),
                             Expanded(child: _metric(metrics[i])),
                           ],
@@ -220,6 +239,7 @@ class QuoteStockCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (footer != null) ...[const Gap(10), footer!],
                 ],
               ),
             ),
@@ -234,15 +254,13 @@ class QuoteStockCard extends StatelessWidget {
       children: [
         Text(
           metric.label,
-          style: AppTextStyles.size11.copyWith(
-            color: Colors.black.withValues(alpha: 0.5),
-          ),
+          style: AppTextStyles.size12.copyWith(color: AppColors.textMuted),
         ),
         const Gap(2),
         Text(
           metric.value,
-          style: AppTextStyles.size12.copyWith(
-            fontWeight: FontWeight.w700,
+          style: AppTextStyles.size14.copyWith(
+            fontWeight: FontWeight.w500,
             color: metric.color,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

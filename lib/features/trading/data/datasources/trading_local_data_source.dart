@@ -113,8 +113,7 @@ class TradingLocalDataSource {
   }) async {
     final rows = await txn.query(
       HoldingTable.name,
-      where:
-          '${HoldingTable.userId} = ? AND ${HoldingTable.stockId} = ?',
+      where: '${HoldingTable.userId} = ? AND ${HoldingTable.stockId} = ?',
       whereArgs: [userId, stockId],
       limit: 1,
     );
@@ -235,7 +234,8 @@ ORDER BY o.${OrderTable.id} DESC
           quantity: row['qty'] as int? ?? 0,
           ltpPaise: row['price'] as int? ?? 0,
           valuePaise: row['total'] as int? ?? 0,
-          placedAt: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+          placedAt:
+              DateTime.tryParse(row['created_at'] as String? ?? '') ??
               DateTime.now(),
         ),
     ];

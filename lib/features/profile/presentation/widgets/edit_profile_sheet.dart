@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/auth/domain/entities/app_user.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
@@ -14,7 +15,7 @@ class EditProfileSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -68,7 +69,7 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.15),
+                color: AppColors.handle,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -109,15 +110,15 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
             const Gap(8),
             Text(
               _error!,
-              style: AppTextStyles.size12.copyWith(
-                color: const Color(0xFFC62828),
-              ),
+              style: AppTextStyles.size12.copyWith(color: AppColors.loss),
             ),
           ],
           const Gap(20),
           FilledButton(
             onPressed: _save,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
             child: const Text('Save'),
           ),
         ],

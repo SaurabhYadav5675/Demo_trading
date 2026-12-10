@@ -19,7 +19,8 @@ abstract final class OrderTable {
   static const statusCancelled = 'CANCELLED';
   static const statusRejected = 'REJECTED';
 
-  static const createSql = '''
+  static const createSql =
+      '''
 CREATE TABLE IF NOT EXISTS $name (
   $id INTEGER PRIMARY KEY AUTOINCREMENT,
   $userId INTEGER NOT NULL,

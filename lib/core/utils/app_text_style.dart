@@ -1,7 +1,8 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class AppTextStyles {
-  static final Color _defaultColor = Colors.black;
+  static final Color _defaultColor = AppColors.textPrimary;
   static final String fontFamily = 'Inter';
 
   static final TextStyle size10 = TextStyle(

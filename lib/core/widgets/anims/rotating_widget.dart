@@ -43,16 +43,18 @@ class _RotatingWidgetState extends State<RotatingWidget>
       vsync: this,
       duration: widget.exitDuration,
     );
-    _rotation = Tween<double>(begin: 0, end: widget.rotations * 2 * pi)
-        .animate(
-          CurvedAnimation(parent: _rotateController, curve: Curves.linear),
-        );
-    _scale = Tween<double>(begin: 1, end: 0).animate(
-      CurvedAnimation(parent: _exitController, curve: Curves.easeIn),
-    );
-    _opacity = Tween<double>(begin: 1, end: 0).animate(
-      CurvedAnimation(parent: _exitController, curve: Curves.easeOut),
-    );
+    _rotation = Tween<double>(
+      begin: 0,
+      end: widget.rotations * 2 * pi,
+    ).animate(CurvedAnimation(parent: _rotateController, curve: Curves.linear));
+    _scale = Tween<double>(
+      begin: 1,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _exitController, curve: Curves.easeIn));
+    _opacity = Tween<double>(
+      begin: 1,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _exitController, curve: Curves.easeOut));
     _rotateController.addStatusListener(_onRotateStatusChanged);
     _exitController.addListener(_onExitTick);
   }

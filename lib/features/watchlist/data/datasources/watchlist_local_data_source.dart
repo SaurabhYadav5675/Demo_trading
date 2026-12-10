@@ -3,6 +3,7 @@ import 'package:demo_trading/core/services/sqlite/tables/stock_table.dart';
 import 'package:demo_trading/core/services/sqlite/tables/watchlist_group_table.dart';
 import 'package:demo_trading/core/services/sqlite/tables/watchlist_item_table.dart';
 import 'package:demo_trading/features/watchlist/data/models/watchlist_model.dart';
+import 'package:demo_trading/features/watchlist/domain/repositories/watchlist_repository.dart';
 import 'package:sqflite/sqflite.dart';
 
 class WatchlistLocalDataSource {
@@ -21,33 +22,31 @@ class WatchlistLocalDataSource {
     final result = <WatchlistModel>[];
     for (final group in groups) {
       final groupId = group[WatchlistGroupTable.id] as int;
-      result.add(await _modelForGroup(groupId, group[WatchlistGroupTable.groupName] as String? ?? ''));
+      result.add(
+        await _modelForGroup(
+          groupId,
+          group[WatchlistGroupTable.groupName] as String? ?? '',
+        ),
+      );
     }
     return result;
   }
 
-  Future<WatchlistModel> addToNamedGroup({
+  Future<WatchlistModel> createGroup({
     required int userId,
     required String name,
     required List<String> symbols,
   }) async {
     final trimmed = name.trim();
     return _sqlite.database.transaction((txn) async {
-      var id = await _findGroupIdByName(txn, userId, trimmed);
-      if (id == null) {
-        id = await txn.insert(WatchlistGroupTable.name, {
-          WatchlistGroupTable.userId: userId,
-          WatchlistGroupTable.groupName: trimmed,
-          WatchlistGroupTable.sortOrder: await _nextGroupOrder(txn, userId),
-        });
-      } else {
-        await txn.update(
-          WatchlistGroupTable.name,
-          {WatchlistGroupTable.updatedAt: DateTime.now().toIso8601String()},
-          where: '${WatchlistGroupTable.id} = ?',
-          whereArgs: [id],
-        );
+      if (await _findGroupIdByName(txn, userId, trimmed) != null) {
+        throw DuplicateWatchlistNameException(trimmed);
       }
+      final id = await txn.insert(WatchlistGroupTable.name, {
+        WatchlistGroupTable.userId: userId,
+        WatchlistGroupTable.groupName: trimmed,
+        WatchlistGroupTable.sortOrder: await _nextGroupOrder(txn, userId),
+      });
       await _appendItems(txn, groupId: id, symbols: symbols);
       return _modelForGroupTxn(txn, id, trimmed);
     });
@@ -62,28 +61,20 @@ class WatchlistLocalDataSource {
     final trimmed = name.trim();
     return _sqlite.database.transaction((txn) async {
       final existing = await _findGroupIdByName(txn, userId, trimmed);
-      var targetId = groupId;
       if (existing != null && existing != groupId) {
-        await _appendItems(txn, groupId: existing, symbols: symbols);
-        await txn.delete(
-          WatchlistGroupTable.name,
-          where: '${WatchlistGroupTable.id} = ?',
-          whereArgs: [groupId],
-        );
-        targetId = existing;
-      } else {
-        await txn.update(
-          WatchlistGroupTable.name,
-          {
-            WatchlistGroupTable.groupName: trimmed,
-            WatchlistGroupTable.updatedAt: DateTime.now().toIso8601String(),
-          },
-          where: '${WatchlistGroupTable.id} = ?',
-          whereArgs: [groupId],
-        );
-        await _replaceItems(txn, groupId: groupId, symbols: symbols);
+        throw DuplicateWatchlistNameException(trimmed);
       }
-      return _modelForGroupTxn(txn, targetId, trimmed);
+      await txn.update(
+        WatchlistGroupTable.name,
+        {
+          WatchlistGroupTable.groupName: trimmed,
+          WatchlistGroupTable.updatedAt: DateTime.now().toIso8601String(),
+        },
+        where: '${WatchlistGroupTable.id} = ?',
+        whereArgs: [groupId],
+      );
+      await _replaceItems(txn, groupId: groupId, symbols: symbols);
+      return _modelForGroupTxn(txn, groupId, trimmed);
     });
   }
 

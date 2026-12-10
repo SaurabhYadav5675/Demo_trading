@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/trading/domain/entities/order_side.dart';
 import 'package:demo_trading/features/trading/domain/entities/trade_order.dart';
@@ -17,7 +18,7 @@ class ConfirmationScreen extends StatelessWidget {
     final wallet = context.watch<TradingCubit>().state.wallet;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       appBar: AppBar(title: const Text('Order placed')),
       body: Padding(
         padding: const EdgeInsets.all(24),

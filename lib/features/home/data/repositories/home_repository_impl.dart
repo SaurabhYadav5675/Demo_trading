@@ -8,8 +8,8 @@ class HomeRepositoryImpl implements HomeRepository {
   final StockLocalDataSource _dataSource;
 
   @override
-  Future<List<Stock>> getDemo10() async {
+  Future<List<Stock>> getActiveStocks() async {
     final models = await _dataSource.getActive();
-    return models.map((model) => model.toEntity()).toList();
+    return [for (final model in models) model.toEntity()];
   }
 }

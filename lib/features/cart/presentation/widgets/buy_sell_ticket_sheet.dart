@@ -1,8 +1,11 @@
 import 'package:demo_trading/core/catalog/stock_catalog.dart';
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/utils/money.dart';
+import 'package:demo_trading/core/widgets/anims/bottom_sheet_anim.dart';
+import 'package:demo_trading/core/widgets/anims/rotating_widget.dart';
 import 'package:demo_trading/features/cart/presentation/cart_actions.dart';
 import 'package:demo_trading/features/cart/presentation/confirmation_screen.dart';
 import 'package:demo_trading/features/trading/domain/entities/order_side.dart';
@@ -18,35 +21,37 @@ class BuySellTicketSheet extends StatefulWidget {
     super.key,
     required this.symbol,
     this.initialSide = OrderSide.buy,
+    this.initialQuantity,
+    this.fromCart = false,
   });
 
   final String symbol;
   final OrderSide initialSide;
+  final int? initialQuantity;
 
+  /// Opened from a cart row: closes after "Update cart", and a filled order
+  /// removes the cart entry.
+  final bool fromCart;
+
+  /// Side and quantity default to the staged cart entry for [symbol], if any.
   static Future<void> show(
     BuildContext context, {
     required String symbol,
-    OrderSide side = OrderSide.buy,
+    OrderSide? side,
+    bool fromCart = false,
   }) {
-    return showModalBottomSheet<void>(
+    final staged = context.read<TradingCubit>().state.cartItemOf(symbol);
+    return showSlidingUpSheet(
       context: context,
-      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      backgroundColor: AppColors.surface,
+      child: BuySellTicketSheet(
+        symbol: symbol,
+        initialSide: side ?? staged?.side ?? OrderSide.buy,
+        initialQuantity: staged?.quantity,
+        fromCart: fromCart,
       ),
-      builder: (context) {
-        final media = MediaQuery.of(context);
-        return Padding(
-          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-          child: Scaffold(
-            backgroundColor: Colors.white,
-            body: BuySellTicketSheet(symbol: symbol, initialSide: side),
-          ),
-        );
-      },
     );
   }
 
@@ -56,13 +61,14 @@ class BuySellTicketSheet extends StatefulWidget {
 
 class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
   late OrderSide _side;
-  final _qty = TextEditingController();
+  late final TextEditingController _qty;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _side = widget.initialSide;
+    _qty = TextEditingController(text: widget.initialQuantity?.toString());
     _qty.addListener(() => setState(() => _error = null));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -73,7 +79,7 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
       );
       if (_side == OrderSide.sell && held == 0) {
         setState(() => _side = OrderSide.buy);
-        showToast(context, "Can't sell. This stock is not in your holdings.");
+        showToast("Can't sell. This stock is not in your holdings.");
       }
     });
   }
@@ -97,70 +103,118 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
     final catalog = context.read<StockCatalog>().find(widget.symbol);
     final live = context.read<MarketFeed>().quoteOf(widget.symbol);
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: BlocBuilder<TradingCubit, TradingState>(
-          builder: (context, trading) {
-            final quoteChild = live == null
-                ? _TicketBody(
-                    symbol: widget.symbol,
-                    name: catalog?.name ?? widget.symbol,
-                    ltp: Money(catalog?.ltpPaise ?? 0),
-                    change: const Money(0),
-                    previousClose: Money(catalog?.ltpPaise ?? 0),
-                    wallet: trading.wallet,
-                    heldQty: trading.quantityHeld(widget.symbol),
-                    side: _side,
-                    quantity: _quantity,
-                    error: _error,
-                    qtyController: _qty,
-                    inCart: trading.inCart(widget.symbol),
-                    onSide: (side) => _setSide(
-                      context,
-                      side,
-                      trading.quantityHeld(widget.symbol),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.border)),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(10),
+              topRight: Radius.circular(10),
+            ),
+          ),
+          padding: EdgeInsetsGeometry.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Buy / Sell',
+                  style: AppTextStyles.size18.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Gap(6),
+              RotatingWidget(
+                rotations: 1,
+                rotationDuration: const Duration(milliseconds: 300),
+                exitDuration: const Duration(milliseconds: 300),
+                onSuccess: () {
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: const SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.textPrimary,
                     ),
-                    onSubmit: () => _submit(context),
-                    onAddToCart: () => addSymbolToCart(context, widget.symbol),
-                  )
-                : ValueListenableBuilder<Quote>(
-                    valueListenable: live,
-                    builder: (context, quote, _) {
-                      return _TicketBody(
-                        symbol: quote.symbol,
-                        name: quote.name,
-                        ltp: quote.ltp,
-                        change: quote.change,
-                        previousClose: quote.previousClose,
-                        wallet: trading.wallet,
-                        heldQty: trading.quantityHeld(widget.symbol),
-                        side: _side,
-                        quantity: _quantity,
-                        error: _error,
-                        qtyController: _qty,
-                        inCart: trading.inCart(widget.symbol),
-                        onSide: (side) => _setSide(
-                          context,
-                          side,
-                          trading.quantityHeld(widget.symbol),
-                        ),
-                        onSubmit: () => _submit(context),
-                        onAddToCart: () =>
-                            addSymbolToCart(context, widget.symbol),
-                      );
-                    },
-                  );
-            return quoteChild;
-          },
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: AppColors.onDark,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+        const Gap(10),
+        SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: BlocBuilder<TradingCubit, TradingState>(
+            builder: (context, trading) {
+              final quoteChild = live == null
+                  ? _TicketBody(
+                      symbol: widget.symbol,
+                      name: catalog?.name ?? widget.symbol,
+                      ltp: Money(catalog?.ltpPaise ?? 0),
+                      change: const Money(0),
+                      previousClose: Money(catalog?.ltpPaise ?? 0),
+                      wallet: trading.wallet,
+                      heldQty: trading.quantityHeld(widget.symbol),
+                      side: _side,
+                      quantity: _quantity,
+                      error: _error,
+                      qtyController: _qty,
+                      inCart: trading.inCart(widget.symbol),
+                      onSide: (side) =>
+                          _setSide(side, trading.quantityHeld(widget.symbol)),
+                      onSubmit: () => _submit(context),
+                      onAddToCart: () => _saveToCart(context),
+                    )
+                  : ValueListenableBuilder<Quote>(
+                      valueListenable: live,
+                      builder: (context, quote, _) {
+                        return _TicketBody(
+                          symbol: quote.symbol,
+                          name: quote.name,
+                          ltp: quote.ltp,
+                          change: quote.change,
+                          previousClose: quote.previousClose,
+                          wallet: trading.wallet,
+                          heldQty: trading.quantityHeld(widget.symbol),
+                          side: _side,
+                          quantity: _quantity,
+                          error: _error,
+                          qtyController: _qty,
+                          inCart: trading.inCart(widget.symbol),
+                          onSide: (side) => _setSide(
+                            side,
+                            trading.quantityHeld(widget.symbol),
+                          ),
+                          onSubmit: () => _submit(context),
+                          onAddToCart: () => _saveToCart(context),
+                        );
+                      },
+                    );
+              return quoteChild;
+            },
+          ),
+        ),
+      ],
     );
   }
 
-  void _setSide(BuildContext context, OrderSide side, int heldQty) {
+  void _setSide(OrderSide side, int heldQty) {
     if (side == OrderSide.sell && heldQty == 0) {
-      showToast(context, "Can't sell. This stock is not in your holdings.");
+      showToast("Can't sell. This stock is not in your holdings.");
       return;
     }
     setState(() {
@@ -169,17 +223,29 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
     });
   }
 
+  void _saveToCart(BuildContext context) {
+    final saved = saveCartItem(
+      context,
+      symbol: widget.symbol,
+      side: _side,
+      quantity: _quantity,
+    );
+    if (saved && widget.fromCart) {
+      Navigator.of(context).pop();
+    }
+  }
+
   Future<void> _submit(BuildContext context) async {
     final cubit = context.read<TradingCubit>();
     final heldQty = cubit.state.quantityHeld(widget.symbol);
     if (_side == OrderSide.sell && heldQty == 0) {
-      showToast(context, "Can't sell. This stock is not in your holdings.");
+      showToast("Can't sell. This stock is not in your holdings.");
       return;
     }
     if (_side == OrderSide.sell && _quantity != null && _quantity! > heldQty) {
       final message = 'You hold only $heldQty shares';
       setState(() => _error = message);
-      showToast(context, message);
+      showToast(message);
       return;
     }
     final navigator = Navigator.of(context);
@@ -194,8 +260,11 @@ class _BuySellTicketSheetState extends State<BuySellTicketSheet> {
     switch (result) {
       case PlaceOrderBlocked(:final message):
         setState(() => _error = message);
-        showToast(context, message);
+        showToast(message);
       case PlaceOrderFilled(:final order):
+        if (widget.fromCart) {
+          cubit.removeFromCart(widget.symbol);
+        }
         navigator.pop();
         navigator.push(
           MaterialPageRoute<void>(
@@ -243,14 +312,14 @@ class _TicketBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final changeColor = change.paise > 0
-        ? const Color(0xFF14804A)
-        : change.paise < 0
-        ? const Color(0xFFC62828)
-        : Colors.black.withValues(alpha: 0.6);
+    final changeColor = AppColors.forChange(
+      change.paise,
+      flat: AppColors.textSecondary,
+    );
     final orderValue = quantity != null && quantity! > 0
         ? ltp.timesQty(quantity!)
         : const Money(0);
+    final canTrade = orderValue.paise > 0;
     final liveError = context.read<TradingCubit>().validate(
       symbol: symbol,
       side: side,
@@ -266,39 +335,43 @@ class _TicketBody extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Buy / Sell',
-                style: AppTextStyles.size18.copyWith(
+                symbol,
+                style: AppTextStyles.size22.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.close),
+            const Gap(6),
+            Text(
+              ltp.inr,
+              style: AppTextStyles.size24.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
-        Text(
-          symbol,
-          style: AppTextStyles.size22.copyWith(fontWeight: FontWeight.w700),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: AppTextStyles.size14,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Gap(6),
+            Text(
+              '${change.signed} (${change.percentOf(previousClose)})',
+              style: AppTextStyles.size14.copyWith(
+                color: changeColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
-        Text(name, style: AppTextStyles.size14),
         const Gap(12),
-        Text(
-          ltp.inr,
-          style: AppTextStyles.size24.copyWith(
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        Text(
-          '${change.signed}  ${change.percentOf(previousClose)}',
-          style: AppTextStyles.size14.copyWith(
-            color: changeColor,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const Gap(16),
         Row(
           children: [
             Expanded(
@@ -306,9 +379,11 @@ class _TicketBody extends StatelessWidget {
                 onPressed: () => onSide(OrderSide.buy),
                 style: FilledButton.styleFrom(
                   backgroundColor: side == OrderSide.buy
-                      ? null
-                      : Colors.black.withValues(alpha: 0.08),
-                  foregroundColor: side == OrderSide.buy ? null : Colors.black,
+                      ? AppColors.profit
+                      : AppColors.chipInactive,
+                  foregroundColor: side == OrderSide.buy
+                      ? AppColors.onDark
+                      : AppColors.textPrimary,
                 ),
                 child: const Text('Buy'),
               ),
@@ -319,13 +394,15 @@ class _TicketBody extends StatelessWidget {
                 onPressed: () => onSide(OrderSide.sell),
                 style: FilledButton.styleFrom(
                   backgroundColor: side == OrderSide.sell
-                      ? const Color(0xFFC62828)
-                      : Colors.black.withValues(
-                          alpha: heldQty == 0 ? 0.04 : 0.08,
-                        ),
+                      ? AppColors.loss
+                      : heldQty == 0
+                      ? AppColors.chipDisabled
+                      : AppColors.chipInactive,
                   foregroundColor: side == OrderSide.sell
-                      ? Colors.white
-                      : Colors.black.withValues(alpha: heldQty == 0 ? 0.35 : 1),
+                      ? AppColors.onDark
+                      : heldQty == 0
+                      ? AppColors.textDisabled
+                      : AppColors.textPrimary,
                 ),
                 child: const Text('Sell'),
               ),
@@ -344,17 +421,34 @@ class _TicketBody extends StatelessWidget {
           ),
         ),
         const Gap(12),
-        _MetaRow(label: 'Order value', value: orderValue.inr),
-        _MetaRow(label: 'Available balance', value: wallet.inr),
-        _MetaRow(label: 'Quantity held', value: '$heldQty'),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.border),
+          ),
+          padding: EdgeInsetsGeometry.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _MetaRow(label: 'Order value', value: orderValue.inr),
+              _MetaRow(label: 'Available balance', value: wallet.inr),
+              _MetaRow(label: 'Quantity held', value: '$heldQty'),
+            ],
+          ),
+        ),
         const Gap(16),
         OutlinedButton(
-          onPressed: inCart ? null : onAddToCart,
-          child: Text(inCart ? 'Added to cart' : 'Add to cart'),
+          onPressed: canTrade ? onAddToCart : null,
+          child: Text(inCart ? 'Update cart' : 'Add to cart'),
         ),
         const Gap(8),
         FilledButton(
-          onPressed: onSubmit,
+          style: FilledButton.styleFrom(
+            backgroundColor: side == OrderSide.buy
+                ? AppColors.profit
+                : AppColors.loss,
+          ),
+          onPressed: canTrade ? onSubmit : null,
           child: Text(side == OrderSide.buy ? 'Buy' : 'Sell'),
         ),
       ],
@@ -378,7 +472,7 @@ class _MetaRow extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.size14.copyWith(
-                color: Colors.black.withValues(alpha: 0.6),
+                color: AppColors.textSecondary,
               ),
             ),
           ),

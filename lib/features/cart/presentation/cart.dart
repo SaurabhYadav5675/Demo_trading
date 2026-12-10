@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/widgets/app_bar.dart';
 import 'package:demo_trading/features/cart/presentation/widgets/cart_stock_row.dart';
@@ -14,7 +15,7 @@ class Cart extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F7F8),
+        backgroundColor: AppColors.background,
         appBar: const AppBarMaster(),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -24,40 +25,67 @@ class Cart extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Gap(14),
-                  Text(
-                    'Cart',
-                    style: AppTextStyles.size18.copyWith(
-                      fontWeight: FontWeight.w500,
+                  Container(
+                    padding: EdgeInsetsGeometry.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
-                  ),
-                  const Gap(4),
-                  Text(
-                    'Balance ${state.wallet.inr}',
-                    style: AppTextStyles.size14.copyWith(
-                      color: Colors.black.withValues(alpha: 0.6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Balance',
+                            style: AppTextStyles.size16.copyWith(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const Gap(6),
+                        Text(
+                          state.wallet.inr,
+                          style: AppTextStyles.size18.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const Gap(12),
                   Expanded(
-                    child: state.cartSymbols.isEmpty
+                    child: state.cart.isEmpty
                         ? Center(
-                            child: Text(
-                              'Your cart is empty.',
-                              style: AppTextStyles.size16.copyWith(
-                                color: Colors.black.withValues(alpha: 0.6),
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Icon(Icons.shopping_cart_outlined, size: 34),
+                                const Gap(10),
+                                Text(
+                                  'Your cart is empty.',
+                                  style: AppTextStyles.size20.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           )
                         : ListView.builder(
-                            itemCount: state.cartSymbols.length,
+                            itemCount: state.cart.length,
                             itemBuilder: (context, index) {
-                              final symbol = state.cartSymbols[index];
+                              final item = state.cart[index];
                               return CartStockRow(
-                                key: ValueKey(symbol),
-                                symbol: symbol,
+                                key: ValueKey(item.symbol),
+                                item: item,
                                 onRemove: () {
                                   context.read<TradingCubit>().removeFromCart(
-                                    symbol,
+                                    item.symbol,
                                   );
                                 },
                               );

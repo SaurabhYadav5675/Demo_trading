@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,7 +28,7 @@ class PhoneInput extends StatelessWidget {
           'Phone Number'.toUpperCase(),
           style: AppTextStyles.size14.copyWith(
             fontWeight: FontWeight.w500,
-            color: Colors.black.withValues(alpha: 0.7),
+            color: AppColors.textSecondary,
           ),
         ),
         const SizedBox(height: 8),
@@ -57,7 +58,7 @@ class PhoneInput extends StatelessWidget {
                   SizedBox(
                     height: 28,
                     child: VerticalDivider(
-                      color: Colors.black.withValues(alpha: 0.4),
+                      color: AppColors.textHint,
                       width: 1,
                       thickness: 1,
                     ),

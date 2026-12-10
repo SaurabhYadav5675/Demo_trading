@@ -1,10 +1,8 @@
-import 'package:demo_trading/core/catalog/stock_catalog.dart';
-import 'package:demo_trading/core/services/sqlite/sqlite_service.dart';
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/widgets/app_bottom_nav_bar.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:demo_trading/features/cart/presentation/cart.dart';
 import 'package:demo_trading/features/holdings/presentation/holdings.dart';
-import 'package:demo_trading/features/home/data/datasources/stock_local_data_source.dart';
 import 'package:demo_trading/features/home/presentation/cubit/home_cubit.dart';
 import 'package:demo_trading/features/home/presentation/home.dart';
 import 'package:demo_trading/features/profile/presentation/profile.dart';
@@ -31,14 +29,7 @@ class _DashboardState extends State<Dashboard> {
   }
 
   Future<void> _loadDashboardData() async {
-    final stocks = await StockLocalDataSource(
-      context.read<SqliteService>(),
-    ).getActiveCatalog();
-    if (!mounted) {
-      return;
-    }
-    context.read<StockCatalog>().replace(stocks);
-    await context.read<HomeCubit>().getDemo10();
+    await context.read<HomeCubit>().loadStocks();
     if (!mounted) {
       return;
     }
@@ -91,8 +82,14 @@ class _DashboardState extends State<Dashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F8),
-      body: IndexedStack(index: _index, children: _pages),
+      backgroundColor: AppColors.background,
+      body: IndexedStack(
+        index: _index,
+        children: [
+          for (var i = 0; i < _pages.length; i++)
+            TickerMode(enabled: i == _index, child: _pages[i]),
+        ],
+      ),
       bottomNavigationBar: AppBottomNavBar(
         items: _items,
         selectedIndex: _index,

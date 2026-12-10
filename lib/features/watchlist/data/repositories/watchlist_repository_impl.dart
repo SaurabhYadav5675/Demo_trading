@@ -14,12 +14,12 @@ class WatchlistRepositoryImpl implements WatchlistRepository {
   }
 
   @override
-  Future<Watchlist> addToNamedGroup({
+  Future<Watchlist> createGroup({
     required int userId,
     required String name,
     required List<String> symbols,
   }) async {
-    final model = await _dataSource.addToNamedGroup(
+    final model = await _dataSource.createGroup(
       userId: userId,
       name: name,
       symbols: symbols,

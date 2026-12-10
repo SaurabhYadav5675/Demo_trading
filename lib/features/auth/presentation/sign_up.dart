@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/widgets/anims/rotating_widget.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/auth_cubit.dart';
@@ -73,7 +74,7 @@ class _SignUpState extends State<SignUp> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: Colors.black.withValues(alpha: 0.6),
+                          color: AppColors.textSecondary,
                           width: 1.2,
                         ),
                       ),
@@ -104,12 +105,12 @@ class _SignUpState extends State<SignUp> {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.black,
+                                color: AppColors.textPrimary,
                               ),
                               child: Icon(
                                 Icons.close_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: AppColors.onDark,
                               ),
                             ),
                           ),
@@ -130,7 +131,7 @@ class _SignUpState extends State<SignUp> {
                               'This number is new. Add your details and verify OTP to sign up.',
                               style: AppTextStyles.size16.copyWith(
                                 height: 1.3,
-                                color: Colors.black.withValues(alpha: 0.6),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             const Gap(16),
@@ -183,7 +184,7 @@ class _SignUpState extends State<SignUp> {
                               Text(
                                 state.error!,
                                 style: AppTextStyles.size12.copyWith(
-                                  color: const Color(0xFFC62828),
+                                  color: AppColors.loss,
                                 ),
                               ),
                             ],

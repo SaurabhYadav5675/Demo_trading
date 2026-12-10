@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/widgets/quote_stock_card.dart';
 import 'package:demo_trading/features/cart/presentation/widgets/buy_sell_ticket_sheet.dart';
 import 'package:flutter/material.dart';
@@ -23,10 +24,12 @@ class WatchlistStockRow extends StatelessWidget {
         index: index,
         child: const Padding(
           padding: EdgeInsets.only(right: 4),
-          child: Icon(Icons.drag_indicator, color: Color(0xFF9AA3AB)),
+          child: Icon(Icons.drag_indicator, color: AppColors.iconMuted),
         ),
       ),
       trailing: IconButton(
+        visualDensity: VisualDensity(horizontal: -2, vertical: -4),
+        padding: EdgeInsets.zero,
         onPressed: onRemove,
         icon: const Icon(Icons.close, size: 18),
       ),

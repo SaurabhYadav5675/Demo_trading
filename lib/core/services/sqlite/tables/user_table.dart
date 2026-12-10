@@ -11,7 +11,8 @@ abstract final class UserTable {
   static const createdAt = 'created_at';
   static const updatedAt = 'updated_at';
 
-  static const createSql = '''
+  static const createSql =
+      '''
 CREATE TABLE IF NOT EXISTS $name (
   $id INTEGER PRIMARY KEY AUTOINCREMENT,
   $firstName TEXT NOT NULL,

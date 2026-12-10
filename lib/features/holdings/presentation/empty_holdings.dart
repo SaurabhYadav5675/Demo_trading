@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/core/utils/money.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,7 @@ class EmptyHoldings extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -35,7 +36,7 @@ class EmptyHoldings extends StatelessWidget {
             textAlign: TextAlign.center,
             style: AppTextStyles.size14.copyWith(
               height: 1.4,
-              color: Colors.black.withValues(alpha: 0.55),
+              color: AppColors.textMuted,
             ),
           ),
         ],

@@ -8,7 +8,7 @@ class StockLocalDataSource {
 
   final SqliteService _sqlite;
 
-  Future<List<CatalogStock>> getActiveCatalog() async {
+  Future<List<StockModel>> getActive() async {
     final rows = await _sqlite.database.query(
       StockTable.name,
       where: '${StockTable.isActive} = ?',
@@ -17,24 +17,13 @@ class StockLocalDataSource {
     );
     return [
       for (final row in rows)
-        CatalogStock(
-          id: row[StockTable.id] as int?,
-          symbol: row[StockTable.symbol] as String? ?? '',
-          name: row[StockTable.companyName] as String? ?? '',
-          ltpPaise: row[StockTable.currentPricePaise] as int? ?? 0,
-        ),
+        if (StockModel.fromMap(row) case final model when model.isValid) model,
     ];
   }
 
-  Future<List<StockModel>> getActive() async {
-    final catalog = await getActiveCatalog();
-    return [
-      for (final stock in catalog)
-        StockModel(
-          symbol: stock.symbol,
-          name: stock.name,
-          ltpPaise: stock.ltpPaise,
-        ),
-    ];
+  /// Used once at startup to build the `MarketFeed`.
+  Future<List<CatalogStock>> getActiveCatalog() async {
+    final models = await getActive();
+    return [for (final model in models) model.toCatalog()];
   }
 }

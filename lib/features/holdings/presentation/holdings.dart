@@ -1,4 +1,5 @@
 import 'package:demo_trading/core/catalog/stock_catalog.dart';
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/market/market_feed.dart';
 import 'package:demo_trading/core/market/quote.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
@@ -24,7 +25,7 @@ class Holdings extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
-        backgroundColor: const Color(0xFFF6F7F8),
+        backgroundColor: AppColors.background,
         appBar: const AppBarMaster(),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -46,13 +47,6 @@ class Holdings extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Gap(16),
-                      Text(
-                        'Portfolio',
-                        style: AppTextStyles.size20.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const Gap(8),
                       PortfolioSummary(state: state),
                       const Gap(20),
                       Text(
@@ -104,11 +98,10 @@ class _HoldingRow extends StatelessWidget {
     final value = Money(holding.quantity * ltpPaise);
     final invested = Money(holding.totalInvestmentPaise);
     final pnl = value - invested;
-    final pnlColor = pnl.paise > 0
-        ? const Color(0xFF14804A)
-        : pnl.paise < 0
-        ? const Color(0xFFC62828)
-        : Colors.black;
+    final pnlColor = AppColors.forChange(
+      pnl.paise,
+      flat: AppColors.textPrimary,
+    );
 
     return QuoteStockCard(
       symbol: holding.symbol,

@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/trading/domain/entities/order_side.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_cubit.dart';
@@ -12,7 +13,7 @@ class OrderHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F8),
+      backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Order history')),
       body: BlocBuilder<TradingCubit, TradingState>(
         builder: (context, state) {
@@ -21,7 +22,7 @@ class OrderHistory extends StatelessWidget {
               child: Text(
                 'No orders yet. Your trades will show up here.',
                 style: AppTextStyles.size16.copyWith(
-                  color: Colors.black.withValues(alpha: 0.6),
+                  color: AppColors.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -37,20 +38,18 @@ class OrderHistory extends StatelessWidget {
               return Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
                       backgroundColor: buy
-                          ? const Color(0xFF14804A).withValues(alpha: 0.12)
-                          : const Color(0xFFC62828).withValues(alpha: 0.12),
+                          ? AppColors.profitTint
+                          : AppColors.lossTint,
                       child: Icon(
                         buy ? Icons.arrow_downward : Icons.arrow_upward,
-                        color: buy
-                            ? const Color(0xFF14804A)
-                            : const Color(0xFFC62828),
+                        color: buy ? AppColors.profit : AppColors.loss,
                         size: 18,
                       ),
                     ),
@@ -68,7 +67,7 @@ class OrderHistory extends StatelessWidget {
                           Text(
                             '${buy ? 'Buy' : 'Sell'}  ·  ${order.quantity} shares',
                             style: AppTextStyles.size12.copyWith(
-                              color: Colors.black.withValues(alpha: 0.55),
+                              color: AppColors.textMuted,
                             ),
                           ),
                         ],
@@ -86,7 +85,7 @@ class OrderHistory extends StatelessWidget {
                         Text(
                           'at ${order.ltp.inr}',
                           style: AppTextStyles.size12.copyWith(
-                            color: Colors.black.withValues(alpha: 0.55),
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ],

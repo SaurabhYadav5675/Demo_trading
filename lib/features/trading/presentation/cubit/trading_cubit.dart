@@ -1,10 +1,12 @@
 import 'package:demo_trading/core/catalog/stock_catalog.dart';
 import 'package:demo_trading/core/market/market_feed.dart';
+import 'package:demo_trading/features/trading/domain/entities/cart_item.dart';
 import 'package:demo_trading/features/trading/domain/entities/order_side.dart';
 import 'package:demo_trading/features/trading/domain/entities/trade_order.dart';
 import 'package:demo_trading/features/trading/domain/entities/trading_snapshot.dart';
 import 'package:demo_trading/features/trading/domain/repositories/trading_repository.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_state.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 sealed class PlaceOrderResult {
@@ -38,7 +40,7 @@ class TradingCubit extends Cubit<TradingState> {
   final StockCatalog _catalog;
 
   Future<void> load(int userId) async {
-    final keepCart = state.userId == userId ? state.cartSymbols : const <String>[];
+    final keepCart = state.userId == userId ? state.cart : const <CartItem>[];
     final snapshot = await _trading.load(userId);
     emit(_fromSnapshot(userId, snapshot, keepCart));
   }
@@ -47,6 +49,7 @@ class TradingCubit extends Cubit<TradingState> {
     emit(TradingState.empty);
   }
 
+  /// Full check before an order fills, including the wallet balance.
   String? validate({
     required String symbol,
     required OrderSide side,
@@ -55,6 +58,28 @@ class TradingCubit extends Cubit<TradingState> {
     if (state.userId == null) {
       return 'Sign in to place an order';
     }
+    final error = validateCartItem(
+      symbol: symbol,
+      side: side,
+      quantity: quantity,
+    );
+    if (error != null) {
+      return error;
+    }
+    final valuePaise = _feed.quoteOf(symbol)!.value.ltp.paise * quantity!;
+    if (side == OrderSide.buy && valuePaise > state.wallet.paise) {
+      return 'Order value exceeds available balance';
+    }
+    return null;
+  }
+
+  /// Check for staging in the cart: quantity × price must be above zero.
+  /// Balance is checked only when the order is placed, since prices move.
+  String? validateCartItem({
+    required String symbol,
+    required OrderSide side,
+    required int? quantity,
+  }) {
     if (quantity == null || quantity < 1) {
       return 'Enter a whole quantity of 1 or more';
     }
@@ -62,9 +87,8 @@ class TradingCubit extends Cubit<TradingState> {
     if (quote == null || _catalog.idOf(symbol) == null) {
       return 'This stock is not available';
     }
-    final valuePaise = quote.value.ltp.paise * quantity;
-    if (side == OrderSide.buy && valuePaise > state.wallet.paise) {
-      return 'Order value exceeds available balance';
+    if (quote.value.ltp.paise * quantity <= 0) {
+      return 'Order value must be greater than zero';
     }
     if (side == OrderSide.sell) {
       final held = state.quantityHeld(symbol);
@@ -100,42 +124,79 @@ class TradingCubit extends Cubit<TradingState> {
         quantity: qty,
         ltpPaise: ltpPaise,
       );
-      emit(_fromSnapshot(userId, snapshot, state.cartSymbols));
+      emit(_fromSnapshot(userId, snapshot, state.cart));
       return PlaceOrderFilled(snapshot.orders.first);
-    } catch (_) {
+    } catch (error, stack) {
+      debugPrint('TradingCubit.placeOrder failed: $error\n$stack');
       return const PlaceOrderBlocked('Could not place this order');
     }
   }
 
-  void addToCart(String symbol) {
-    if (state.inCart(symbol)) {
-      return;
+  /// Adds or replaces the cart entry for [symbol]. Returns an error message
+  /// when the item is not valid, otherwise null.
+  String? saveToCart({
+    required String symbol,
+    required OrderSide side,
+    required int? quantity,
+  }) {
+    final error = validateCartItem(
+      symbol: symbol,
+      side: side,
+      quantity: quantity,
+    );
+    if (error != null) {
+      return error;
     }
-    emit(state.copyWith(cartSymbols: [...state.cartSymbols, symbol]));
+    final item = CartItem(symbol: symbol, side: side, quantity: quantity!);
+    final exists = state.inCart(symbol);
+    emit(
+      state.copyWith(
+        cart: exists
+            ? [
+                for (final current in state.cart)
+                  current.symbol == symbol ? item : current,
+              ]
+            : [...state.cart, item],
+      ),
+    );
+    return null;
   }
 
   void removeFromCart(String symbol) {
     emit(
       state.copyWith(
-        cartSymbols: [
-          for (final item in state.cartSymbols)
-            if (item != symbol) item,
+        cart: [
+          for (final item in state.cart)
+            if (item.symbol != symbol) item,
         ],
       ),
     );
   }
 
+  /// Places the staged order and drops it from the cart once filled.
+  Future<PlaceOrderResult> placeCartItem(CartItem item) async {
+    final result = await placeOrder(
+      symbol: item.symbol,
+      side: item.side,
+      quantity: item.quantity,
+    );
+    if (result is PlaceOrderFilled) {
+      removeFromCart(item.symbol);
+    }
+    return result;
+  }
+
   TradingState _fromSnapshot(
     int userId,
     TradingSnapshot snapshot,
-    List<String> cartSymbols,
+    List<CartItem> cart,
   ) {
     return TradingState(
       userId: userId,
       walletRupees: snapshot.walletRupees,
       holdings: snapshot.holdings,
       orders: snapshot.orders,
-      cartSymbols: cartSymbols,
+      cart: cart,
     );
   }
 }

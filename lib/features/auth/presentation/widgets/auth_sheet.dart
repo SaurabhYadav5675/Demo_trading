@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/features/auth/domain/repositories/user_repository.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/auth_state.dart';
@@ -18,7 +19,7 @@ class AuthSheet extends StatelessWidget {
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       elevation: 2,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -30,7 +31,7 @@ class AuthSheet extends StatelessWidget {
           child: BlocProvider(
             create: (_) => AuthCubit(users),
             child: Material(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(16),
               ),

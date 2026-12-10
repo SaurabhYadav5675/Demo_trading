@@ -1,3 +1,4 @@
+import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ class OtpInput extends StatelessWidget {
       height: 56,
       textStyle: AppTextStyles.size24.copyWith(fontWeight: FontWeight.w500),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
       ),
@@ -29,7 +30,7 @@ class OtpInput extends StatelessWidget {
           'Verification code'.toUpperCase(),
           style: AppTextStyles.size14.copyWith(
             fontWeight: FontWeight.w500,
-            color: Colors.black.withValues(alpha: 0.7),
+            color: AppColors.textSecondary,
           ),
         ),
         const SizedBox(height: 10),
@@ -52,9 +53,7 @@ class OtpInput extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'Demo OTP: ${AuthFlowState.demoOtp}',
-          style: AppTextStyles.size12.copyWith(
-            color: Colors.black.withValues(alpha: 0.5),
-          ),
+          style: AppTextStyles.size12.copyWith(color: AppColors.textMuted),
         ),
       ],
     );
