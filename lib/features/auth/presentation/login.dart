@@ -187,10 +187,12 @@ class _LoginState extends State<Login> {
                                       FocusScope.of(context).unfocus();
                                       context.read<AuthCubit>().submitNumber();
                                     }
-                                  : (){},
+                                  : () {},
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(50),
-                                backgroundColor: !canGetOtp?AppColors.primary.withValues(alpha: 0.4):null
+                                backgroundColor: !canGetOtp
+                                    ? AppColors.primary.withValues(alpha: 0.4)
+                                    : null,
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
