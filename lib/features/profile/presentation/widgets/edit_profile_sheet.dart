@@ -1,5 +1,7 @@
 import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
+import 'package:demo_trading/core/widgets/anims/bottom_sheet_anim.dart';
+import 'package:demo_trading/core/widgets/anims/rotating_widget.dart';
 import 'package:demo_trading/features/auth/domain/entities/app_user.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:flutter/material.dart';
@@ -12,21 +14,17 @@ class EditProfileSheet extends StatefulWidget {
   final AppUser user;
 
   static Future<void> show(BuildContext context, AppUser user) {
-    return showModalBottomSheet<void>(
+    return showSlidingUpSheet(
       context: context,
-      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: EditProfileSheet(user: user),
       ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: EditProfileSheet(user: user),
-        );
-      },
     );
   }
 
@@ -58,71 +56,113 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.handle,
-                borderRadius: BorderRadius.circular(4),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: AppColors.border, width: 1.4),
+            ),
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(10),
+              topRight: Radius.circular(10),
+            ),
+          ),
+          padding: EdgeInsetsGeometry.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Edit profile',
+                  style: AppTextStyles.size18.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              const Gap(6),
+              RotatingWidget(
+                rotations: 1,
+                rotationDuration: const Duration(milliseconds: 300),
+                exitDuration: const Duration(milliseconds: 300),
+                onSuccess: () {
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: const SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.textPrimary,
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 14,
+                      color: AppColors.onDark,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const Gap(16),
-          Text(
-            'Edit profile',
-            style: AppTextStyles.size20.copyWith(fontWeight: FontWeight.w700),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Gap(16),
+              TextField(
+                controller: _first,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'First name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const Gap(12),
+              TextField(
+                controller: _last,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Last name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const Gap(12),
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_error != null) ...[
+                const Gap(8),
+                Text(
+                  _error!,
+                  style: AppTextStyles.size12.copyWith(color: AppColors.loss),
+                ),
+              ],
+              const Gap(20),
+              FilledButton(
+                onPressed: _save,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: const Text('Save'),
+              ),
+              const Gap(20),
+            ],
           ),
-          const Gap(16),
-          TextField(
-            controller: _first,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'First name',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const Gap(12),
-          TextField(
-            controller: _last,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Last name',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const Gap(12),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_error != null) ...[
-            const Gap(8),
-            Text(
-              _error!,
-              style: AppTextStyles.size12.copyWith(color: AppColors.loss),
-            ),
-          ],
-          const Gap(20),
-          FilledButton(
-            onPressed: _save,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-            ),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

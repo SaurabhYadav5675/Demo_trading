@@ -181,37 +181,33 @@ class _LoginState extends State<Login> {
                           ],
                           if (!showOtp && !loading) ...[
                             const Gap(20),
-                            Opacity(
-                              opacity: canGetOtp ? 1 : 0.6,
-                              child: FilledButton(
-                                onPressed: canGetOtp
-                                    ? () {
-                                        FocusScope.of(context).unfocus();
-                                        context
-                                            .read<AuthCubit>()
-                                            .submitNumber();
-                                      }
-                                    : null,
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(50),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'Validate',
-                                      style: AppTextStyles.size18.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: scheme.onPrimary,
-                                      ),
-                                    ),
-                                    const Gap(6),
-                                    Icon(
-                                      Icons.arrow_forward_outlined,
+                            FilledButton(
+                              onPressed: canGetOtp
+                                  ? () {
+                                      FocusScope.of(context).unfocus();
+                                      context.read<AuthCubit>().submitNumber();
+                                    }
+                                  : (){},
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(50),
+                                backgroundColor: !canGetOtp?AppColors.primary.withValues(alpha: 0.4):null
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Validate',
+                                    style: AppTextStyles.size18.copyWith(
+                                      fontWeight: FontWeight.w600,
                                       color: scheme.onPrimary,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  const Gap(6),
+                                  Icon(
+                                    Icons.arrow_forward_outlined,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ],
                               ),
                             ),
                           ],

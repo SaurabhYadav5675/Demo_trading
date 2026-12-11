@@ -1,5 +1,6 @@
 import 'package:demo_trading/core/theme/app_colors.dart';
 import 'package:demo_trading/core/utils/app_text_style.dart';
+import 'package:demo_trading/core/widgets/anims/animated_dialog.dart';
 import 'package:demo_trading/core/widgets/app_bar.dart';
 import 'package:demo_trading/features/auth/domain/entities/app_user.dart';
 import 'package:demo_trading/features/auth/presentation/cubit/session_cubit.dart';
@@ -7,11 +8,11 @@ import 'package:demo_trading/features/auth/presentation/cubit/session_state.dart
 import 'package:demo_trading/features/profile/presentation/order_history.dart';
 import 'package:demo_trading/features/profile/presentation/widgets/edit_profile_sheet.dart';
 import 'package:demo_trading/features/trading/presentation/cubit/trading_cubit.dart';
-import 'package:demo_trading/features/watchlist/presentation/cubit/watchlist_cubit.dart';
-import 'package:demo_trading/startup/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+
+import 'widgets/logout_confirmation.dart';
 
 final _cardDecoration = BoxDecoration(
   color: AppColors.surface,
@@ -160,37 +161,12 @@ class Profile extends StatelessWidget {
   }
 
   Future<void> _logout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    showAnimatedDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Logout'),
-          content: const Text('Sign out of this demo account?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Logout'),
-            ),
-          ],
-        );
-      },
-    );
-    if (confirmed != true || !context.mounted) {
-      return;
-    }
-    context.read<WatchlistCubit>().clearSession();
-    context.read<TradingCubit>().clearSession();
-    await context.read<SessionCubit>().logout();
-    if (!context.mounted) {
-      return;
-    }
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const SetupScreen()),
-      (route) => false,
+      animationType: DialogAnimationType.scaleWithFade,
+      barrierDismissible: false,
+      barrierColor: Colors.white.withValues(alpha: .2),
+      child: const LogoutConfirmationDialog(),
     );
   }
 }
